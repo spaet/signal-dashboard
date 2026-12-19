@@ -3,496 +3,1983 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Статистика сезона</title>
+  <title>Аналитика сезона</title>
+  <!-- Telegram Web App SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Шрифт Inter для чёткой спортивной типографики -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #0f172a);
-      --secondary-bg: var(--tg-theme-secondary-bg-color, #1e293b);
-      --text: var(--tg-theme-text-color, #f8fafc);
-      --hint: var(--tg-theme-hint-color, #94a3b8);
-      --accent: var(--tg-theme-button-color, #3b82f6);
-      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+      --bg: #060d1f;
+      --bg-elevated: #0b162c;
+      --card: #111f3d;
+      --card-hover: #16284d;
+      --card-soft: rgba(22, 40, 77, 0.55);
+      --border: rgba(59, 130, 246, 0.22);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --muted: #7b93b8;
+      --accent: #3b82f6;
+      --accent-2: #0ea5e9;
+      --cyan: #38bdf8;
       --win: #10b981;
+      --win-bg: rgba(16, 185, 129, 0.14);
       --loss: #ef4444;
-      --loss: #ef4444;
-      --border: rgba(148, 163, 184, 0.2);
-      --radius: 12px;
+      --loss-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --gold: #fbbf24;
+      --silver: #cbd5e1;
+      --bronze: #d97706;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 72px;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Шапка */
-    header {
-      padding: 16px;
-      background: var(--secondary-bg);
-      border-bottom: 1px solid var(--border);
+    html, body {
+      width: 100%;
+      overflow-x: hidden;
+      background: radial-gradient(circle at top right, #0e2249 0%, var(--bg) 42%, #050a18 100%);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+    }
+
+    body {
+      padding-bottom: calc(78px + env(safe-area-inset-bottom));
+    }
+
+    /* Утилиты */
+    .hidden { display: none !important; }
+    .mono { font-variant-numeric: tabular-nums; }
+
+    /* Верхняя закреплённая шапка */
+    .app-header {
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 30;
+      background: rgba(6, 13, 31, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px 10px;
     }
-    header h1 { font-size: 18px; font-weight: 700; }
-    .meta-info { font-size: 12px; color: var(--hint); margin-top: 4px; }
 
-    /* Контейнер */
-    main { padding: 12px 16px; }
-    .section { display: none; }
-    .section.active { display: block; }
-
-    /* Карточки */
-    .card {
-      background: var(--secondary-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-    .card-header {
+    .header-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      gap: 10px;
     }
-    .team-badge {
-      background: var(--accent);
-      color: var(--accent-text);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-    }
-    .status-win { color: var(--win); font-weight: 600; font-size: 13px; }
-    .status-loss { color: var(--loss); font-weight: 600; font-size: 13px; }
 
-    /* Сетка статистики */
-    .stats-grid {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--cyan) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .header-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid var(--border-strong);
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    /* Баннер демо-данных */
+    .demo-banner {
+      margin: 10px 14px 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .demo-close {
+      background: none;
+      border: none;
+      color: #fcd34d;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+
+    /* Основной контейнер */
+    main {
+      padding: 12px 14px 16px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .tab-view { display: none; animation: fadeIn 0.2s ease; }
+    .tab-view.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .section-hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Карточки */
+    .card {
+      background: linear-gradient(180deg, var(--card) 0%, rgba(11, 22, 44, 0.96) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Вкладка 1: Сводные мини-KPI */
+    .kpi-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
       text-align: center;
     }
-    .stat-box {
-      background: rgba(148, 163, 184, 0.08);
-      padding: 8px 4px;
+
+    .kpi-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Таблица чемпионата (Sofascore стиль) */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .standings-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 470px;
+      font-size: 13px;
+    }
+
+    .standings-table th {
+      background: rgba(11, 22, 44, 0.95);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 7px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .standings-table th.col-team,
+    .standings-table td.col-team {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: #0f1d39;
+      padding-left: 10px;
+      min-width: 148px;
+    }
+
+    .standings-table tbody tr {
+      border-bottom: 1px solid rgba(59, 130, 246, 0.12);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .standings-table tbody tr:last-child { border-bottom: none; }
+    .standings-table tbody tr:active,
+    .standings-table tbody tr:hover { background: var(--card-hover); }
+    .standings-table tbody tr:hover td.col-team { background: var(--card-hover); }
+
+    .standings-table td {
+      padding: 11px 7px;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .team-cell-inner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rank-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-soft);
+      flex-shrink: 0;
+    }
+
+    .rank-1 { border-left: 3px solid var(--gold); }
+    .rank-2 { border-left: 3px solid var(--silver); }
+    .rank-3 { border-left: 3px solid var(--bronze); }
+
+    .rank-1 .rank-badge { background: rgba(251, 191, 36, 0.2); color: var(--gold); }
+    .rank-2 .rank-badge { background: rgba(203, 213, 225, 0.2); color: #fff; }
+    .rank-3 .rank-badge { background: rgba(217, 119, 6, 0.25); color: #fdba74; }
+
+    .team-name-txt {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .team-sub-txt {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .form-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .f-dot {
+      width: 17px;
+      height: 17px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    .f-w { background: var(--win); }
+    .f-l { background: var(--loss); }
+
+    .pts-cell {
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    /* Горизонтальные пилюли фильтров */
+    .pills-scroll {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .pills-scroll::-webkit-scrollbar { display: none; }
+
+    .pill-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+    }
+
+    /* Вкладка 2: Кубок */
+    .round-meta-bar {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .round-name-big {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .round-dates {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .stage-badge {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--border-strong);
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
       border-radius: 8px;
     }
-    .stat-val { font-size: 15px; font-weight: 700; }
-    .stat-lbl { font-size: 11px; color: var(--hint); margin-top: 2px; }
 
-    /* Фильтры и поиск */
-    .controls {
+    .match-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 13px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .match-card:hover { border-color: var(--border-strong); }
+
+    .match-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .match-team-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .mini-shield {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #1d4ed8, #0284c7);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .status-pill {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .status-win { background: var(--win-bg); color: var(--win); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .status-loss { background: var(--loss-bg); color: var(--loss); border: 1px solid rgba(239, 68, 68, 0.35); }
+
+    .scoreline-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .score-side {
+      display: flex;
+      flex-direction: column;
+    }
+    .score-side.right { text-align: right; }
+
+    .score-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .score-val { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .score-val.win { color: var(--win); }
+    .score-val.loss { color: var(--loss); }
+
+    .score-vs {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(148, 163, 184, 0.12);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .diff-bar-track {
+      height: 7px;
+      width: 100%;
+      background: rgba(239, 68, 68, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .diff-bar-our {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width 0.35s ease;
+    }
+
+    .diff-bar-our.win {
+      background: linear-gradient(90deg, #059669, var(--win));
+    }
+
+    .match-details {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--text-soft);
+      display: none;
+    }
+    .match-card.expanded .match-details { display: block; }
+
+    /* Вкладка 3: Excel-матрица */
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+
+    .matrix-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      min-width: 620px;
+      font-size: 11px;
+    }
+
+    .matrix-table th,
+    .matrix-table td {
+      border-right: 1px solid rgba(59, 130, 246, 0.14);
+      border-bottom: 1px solid rgba(59, 130, 246, 0.14);
+      padding: 8px 6px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .matrix-table thead th {
+      background: #0d1a35;
+      color: var(--text-soft);
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+
+    .matrix-table th.m-team,
+    .matrix-table td.m-team {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      background: #0f1f40;
+      text-align: left;
+      font-weight: 700;
+      padding-left: 10px;
+      min-width: 120px;
+    }
+
+    .matrix-table tbody tr:nth-child(even) td { background-color: rgba(22, 40, 77, 0.25); }
+    .matrix-table tbody tr:nth-child(even) td.m-team { background-color: #13254a; }
+
+    .cell-win { background: rgba(16, 185, 129, 0.16) !important; color: #6ee7b7; font-weight: 700; }
+    .cell-loss { background: rgba(239, 68, 68, 0.15) !important; color: #fca5a5; font-weight: 700; }
+    .cell-empty { color: var(--muted); }
+    .cell-total { background: rgba(14, 165, 233, 0.12) !important; color: var(--cyan); font-weight: 800; }
+
+    /* Вкладка 4: Игроки */
+    .controls-stack {
       display: flex;
       flex-direction: column;
       gap: 8px;
       margin-bottom: 12px;
     }
-    input[type="search"], select {
+
+    .search-input, .select-input {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
+      background: var(--bg-elevated);
       border: 1px solid var(--border);
-      background: var(--secondary-bg);
       color: var(--text);
       font-size: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
       outline: none;
+      font-family: inherit;
     }
-    .pills {
+
+    .search-input:focus, .select-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .filter-row {
       display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 4px;
+      gap: 8px;
+      align-items: center;
     }
-    .pill {
-      background: var(--secondary-bg);
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-elevated);
       border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 13px;
+      color: var(--text-soft);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 10px 11px;
+      border-radius: 12px;
       white-space: nowrap;
       cursor: pointer;
     }
-    .pill.active {
-      background: var(--accent);
-      color: var(--accent-text);
-      border-color: var(--accent);
+
+    .toggle-chip.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(14, 165, 233, 0.14);
     }
 
-    /* Список игроков */
-    .player-row {
+    .player-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      margin-bottom: 9px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      gap: 10px;
       cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .player-name { font-size: 15px; font-weight: 600; }
-    .player-sub { font-size: 12px; color: var(--hint); margin-top: 2px; }
-    .player-score { text-align: right; }
+
+    .player-card:hover { background: var(--card-hover); border-color: var(--border-strong); }
+
+    .p-rank {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      width: 20px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 2px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .avatar.inactive {
+      background: linear-gradient(135deg, #334155, #475569);
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    .p-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .p-name-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .p-nick {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
     .tag {
-      font-size: 10px;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
       padding: 2px 5px;
       border-radius: 4px;
-      margin-left: 4px;
-      vertical-align: middle;
     }
-    .tag-inactive { background: rgba(239,68,68,0.2); color: var(--loss); }
-    .tag-transfer { background: rgba(245,158,11,0.2); color: #f59e0b; }
+
+    .tag-transfer { background: var(--amber-bg); color: #fcd34d; }
+    .tag-inactive { background: var(--loss-bg); color: #fca5a5; }
+
+    .p-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .p-metrics {
+      display: flex;
+      gap: 8px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .metric-box {
+      min-width: 52px;
+    }
+
+    .metric-v {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .metric-v.cs { color: var(--cyan); }
+    .metric-l {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
 
     /* Нижняя навигация */
-    nav {
+    .bottom-nav {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      background: var(--secondary-bg);
+      z-index: 40;
+      background: rgba(6, 13, 31, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
-      z-index: 20;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     }
+
     .nav-btn {
       background: none;
       border: none;
-      color: var(--hint);
-      font-size: 12px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
+      padding: 6px 4px;
+      border-radius: 10px;
       cursor: pointer;
-      width: 33.3%;
+      transition: all 0.15s ease;
     }
-    .nav-btn.active { color: var(--accent); font-weight: 600; }
 
-    /* Модальное окно игрока */
+    .nav-btn svg { width: 21px; height: 21px; }
+
+    .nav-btn.active {
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    /* Модальное окно профиля игрока (Bottom Sheet) */
     .modal-backdrop {
-      display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      z-index: 50;
+      z-index: 100;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
       align-items: flex-end;
+      justify-content: center;
     }
+
     .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--bg);
+
+    .modal-sheet {
       width: 100%;
-      max-height: 85vh;
-      border-radius: 16px 16px 0 0;
-      padding: 16px;
-      overflow-y: auto;
+      max-width: 680px;
+      max-height: 92vh;
+      background: linear-gradient(180deg, #0f1f40 0%, var(--bg) 100%);
+      border: 1px solid var(--border-strong);
+      border-bottom: none;
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.22s ease;
     }
-    .modal-close {
-      float: right;
-      background: var(--secondary-bg);
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle-bar {
+      padding: 10px 14px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.4);
+      margin: 0 auto;
+    }
+
+    .sheet-close {
+      background: rgba(148, 163, 184, 0.16);
       border: none;
       color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sheet-body {
+      padding: 6px 14px calc(22px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+
+    .profile-hero {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .profile-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.35);
+    }
+
+    .profile-nick {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .profile-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .transfer-chain {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 5px;
+      font-size: 11px;
+      color: #fcd34d;
+      background: var(--amber-bg);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .chart-box {
+      background: rgba(11, 22, 44, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 10px 6px;
+      margin-bottom: 12px;
+    }
+
+    .chart-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .detail-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .detail-table th {
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .detail-table th.num,
+    .detail-table td.num { text-align: right; }
+
+    .detail-table td {
+      padding: 9px 6px;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.12);
+    }
+
+    .delta-pos { color: var(--win); font-weight: 700; }
+    .delta-neg { color: var(--loss); font-weight: 700; }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Загрузчик */
+    .loader {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 60px 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .spinner {
       width: 28px;
       height: 28px;
+      border: 3px solid rgba(56, 189, 248, 0.2);
+      border-top-color: var(--cyan);
       border-radius: 50%;
-      font-size: 16px;
-      cursor: pointer;
+      animation: spin 0.8s linear infinite;
     }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
-    th, td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--hint); font-weight: 500; }
-    td.num, th.num { text-align: right; }
-
-    .loader { text-align: center; padding: 40px 16px; color: var(--hint); }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
 
-  <header>
-    <h1 id="title">Загрузка сезона...</h1>
-    <div class="meta-info" id="meta-info">Получение данных с GitHub</div>
+  <!-- Верхняя шапка -->
+  <header class="app-header">
+    <div class="header-row">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <div class="brand-title" id="header-title">Сезон загружается...</div>
+          <div class="brand-sub" id="header-meta">Подготовка аналитики</div>
+        </div>
+      </div>
+      <div class="header-pill" id="header-pill">
+        <span class="pulse-dot"></span>
+        <span id="header-pill-txt">LIVE</span>
+      </div>
+    </div>
   </header>
 
+  <!-- Баннер демо-данных (показывается, если JSON не найден) -->
+  <div id="demo-banner" class="demo-banner hidden">
+    <span>Демо-данные (загрузите dashboard_data.json)</span>
+    <button class="demo-close" id="demo-close" aria-label="Скрыть">×</button>
+  </div>
+
+  <!-- Основной контент -->
   <main>
-    <div id="loader" class="loader">Загрузка данных...</div>
+    <div id="loader" class="loader">
+      <div class="spinner"></div>
+      <span>Загрузка статистики...</span>
+    </div>
 
-    <!-- Вкладка: Команды -->
-    <section id="tab-teams" class="section"></section>
-
-    <!-- Вкладка: Турниры -->
-    <section id="tab-tours" class="section">
-      <div class="controls">
-        <div class="pills" id="tour-team-pills"></div>
+    <!-- ВКЛАДКА 1: ТАБЛИЦА ЧЕМПИОНАТА -->
+    <section id="tab-standings" class="tab-view">
+      <div class="kpi-row" id="standings-kpi"></div>
+      <div class="section-head">
+        <span class="section-title">Таблица чемпионата</span>
+        <span class="section-hint">Нажмите на команду → состав</span>
       </div>
-      <div id="tours-list"></div>
+      <div class="card">
+        <div class="table-scroll">
+          <table class="standings-table">
+            <thead>
+              <tr>
+                <th class="col-team">Команда</th>
+                <th>И</th>
+                <th>В</th>
+                <th>П</th>
+                <th>Очки CS</th>
+                <th>Форма</th>
+                <th>Сундук</th>
+              </tr>
+            </thead>
+            <tbody id="standings-tbody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
-    <!-- Вкладка: Игроки -->
-    <section id="tab-players" class="section">
-      <div class="controls">
-        <input type="search" id="player-search" placeholder="Поиск по нику...">
-        <div class="pills" id="player-team-pills"></div>
-        <select id="player-sort">
-          <option value="avg_cs">Сортировка: Средний CS ↓</option>
-          <option value="avg_km">Сортировка: Средний KM ↓</option>
-          <option value="garage_start">Сортировка: Гараж (старт) ↓</option>
-          <option value="nickname">Сортировка: Ник (А–Я)</option>
-        </select>
+    <!-- ВКЛАДКА 2: КУБОК -->
+    <section id="tab-cup" class="tab-view">
+      <div class="section-head">
+        <span class="section-title">Раунды кубка</span>
+        <span class="section-hint">Выберите этап</span>
+      </div>
+      <div class="pills-scroll" id="round-pills"></div>
+      <div class="round-meta-bar" id="round-meta"></div>
+      <div id="cup-matches-list"></div>
+    </section>
+
+    <!-- ВКЛАДКА 3: МАТЧИ (EXCEL-МАТРИЦА) -->
+    <section id="tab-matrix" class="tab-view">
+      <div class="section-head">
+        <span class="section-title">Сводная таблица игр</span>
+        <span class="section-hint">Горизонтальная прокрутка</span>
+      </div>
+      <div class="segmented" role="tablist">
+        <button class="seg-btn active" data-matrix-mode="score">Команда vs Соперник</button>
+        <button class="seg-btn" data-matrix-mode="delta">Дельта очков (+/-)</button>
+      </div>
+      <div class="card">
+        <div class="table-scroll" id="matrix-container"></div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 4: ИГРОКИ -->
+    <section id="tab-players" class="tab-view">
+      <div class="controls-stack">
+        <input type="search" id="player-search" class="search-input" placeholder="Поиск игрока по нику...">
+        <div class="pills-scroll" id="player-team-pills" style="margin-bottom:0;"></div>
+        <div class="filter-row">
+          <select id="player-sort" class="select-input" style="flex:1;">
+            <option value="avg_cs">Сортировка: Средний CS ↓</option>
+            <option value="avg_km">Сортировка: Средний KM ↓</option>
+            <option value="garage_start">Сортировка: Гараж (старт) ↓</option>
+            <option value="nickname">Сортировка: Ник (А–Я)</option>
+          </select>
+          <button type="button" id="toggle-inactive" class="toggle-chip">
+            <span id="toggle-inactive-txt">Скрыть выбывших</span>
+          </button>
+        </div>
+      </div>
+      <div class="section-head">
+        <span class="section-title">Игроки</span>
+        <span class="section-hint" id="players-count">0</span>
       </div>
       <div id="players-list"></div>
     </section>
   </main>
 
-  <nav>
-    <button class="nav-btn active" data-tab="teams">🏆<span>Команды</span></button>
-    <button class="nav-btn" data-tab="tours">📅<span>Турниры</span></button>
-    <button class="nav-btn" data-tab="players">👥<span>Игроки</span></button>
+  <!-- Нижняя навигация (4 вкладки) -->
+  <nav class="bottom-nav" aria-label="Навигация">
+    <button class="nav-btn active" data-tab="standings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 3h18v18H3z"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/>
+      </svg>
+      <span>Таблица</span>
+    </button>
+    <button class="nav-btn" data-tab="cup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+      </svg>
+      <span>Кубок</span>
+    </button>
+    <button class="nav-btn" data-tab="matrix">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+      </svg>
+      <span>Матчи</span>
+    </button>
+    <button class="nav-btn" data-tab="players">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <span>Игроки</span>
+    </button>
   </nav>
 
-  <!-- Модальное окно игрока -->
+  <!-- Модальное окно профиля игрока -->
   <div class="modal-backdrop" id="player-modal">
-    <div class="modal">
-      <button class="modal-close" id="modal-close">×</button>
-      <div id="modal-content"></div>
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle-bar">
+        <div style="width:30px;"></div>
+        <div class="sheet-handle"></div>
+        <button class="sheet-close" id="modal-close" aria-label="Закрыть">×</button>
+      </div>
+      <div class="sheet-body" id="modal-body"></div>
     </div>
   </div>
 
   <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
-
-    // Путь к JSON в том же репозитории GitHub Pages
-    const DATA_URL = './dashboard_data.json';
-
-    let appData = null;
-    let tourTeamFilter = 'ALL';
-    let playerTeamFilter = 'ALL';
-
-    const fmt = (n) => (n === null || n === undefined) ? '—' : Math.round(n).toLocaleString('ru-RU');
-
-    async function init() {
-      try {
-        const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        appData = await res.json();
-
-        document.getElementById('loader').style.display = 'none';
-        document.getElementById('title').textContent = `Сезон ${appData.meta.season} (${appData.meta.year})`;
-        const expDate = new Date(appData.meta.exported_at).toLocaleString('ru-RU');
-        document.getElementById('meta-info').textContent = `Обновлено: ${expDate}`;
-
-        const teams = [...new Set(appData.team_cs_results.map(r => r.team))].sort();
-        buildPills('tour-team-pills', teams, (val) => { tourTeamFilter = val; renderTours(); });
-        buildPills('player-team-pills', teams, (val) => { playerTeamFilter = val; renderPlayers(); });
-
-        renderTeams(teams);
-        renderTours();
-        renderPlayers();
-        switchTab('teams');
-      } catch (err) {
-        document.getElementById('loader').textContent = `Ошибка загрузки JSON: ${err.message}`;
+    // Безопасная инициализация Telegram Web App SDK
+    try {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#060d1f');
+        if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#060d1f');
       }
+    } catch (e) {
+      console.warn('Telegram WebApp SDK unavailable:', e);
     }
 
-    function buildPills(containerId, teams, onSelect) {
-      const container = document.getElementById(containerId);
-      container.innerHTML = '';
-      ['ALL', ...teams].forEach((team, idx) => {
-        const btn = document.createElement('button');
-        btn.className = 'pill' + (idx === 0 ? ' active' : '');
-        btn.textContent = team === 'ALL' ? 'Все' : team;
-        btn.onclick = () => {
-          container.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-          btn.classList.add('active');
-          onSelect(team);
-        };
-        container.appendChild(btn);
+    // Демо-данные на случай отсутствия ./dashboard_data_4.json (полное соответствие схеме)
+    const DEMO_DATA = {
+      meta: {
+        season: 4,
+        year: 2026,
+        exported_at: '2026-12-18T19:40:00Z'
+      },
+      team_cs_results: [
+        { team: 'APEX Blue', cs_number: 1, cs_name: 'Групповой этап', stage: 1, start_date: '02.11', end_date: '04.11', our_score: 14250, opponent_score: 11800 },
+        { team: 'APEX Blue', cs_number: 2, cs_name: 'Тур 2', stage: 1, start_date: '07.11', end_date: '09.11', our_score: 15100, opponent_score: 12940 },
+        { team: 'APEX Blue', cs_number: 3, cs_name: '1/8 финала', stage: 2, start_date: '14.11', end_date: '16.11', our_score: 16480, opponent_score: 14200 },
+        { team: 'APEX Blue', cs_number: 4, cs_name: '1/4 финала', stage: 3, start_date: '21.11', end_date: '23.11', our_score: 15920, opponent_score: 16300 },
+        { team: 'APEX Blue', cs_number: 5, cs_name: 'Полуфинал', stage: 4, start_date: '28.11', end_date: '30.11', our_score: 17150, opponent_score: 14880 },
+        { team: 'APEX Blue', cs_number: 6, cs_name: 'Финал', stage: 5, start_date: '05.12', end_date: '07.12', our_score: 18420, opponent_score: 16110 },
+        { team: 'APEX Blue', cs_number: 7, cs_name: 'Суперкубок', stage: 6, start_date: '12.12', end_date: '14.12', our_score: 17900, opponent_score: 15400 },
+        { team: 'APEX Blue', cs_number: 8, cs_name: 'Гранд-финал', stage: 7, start_date: '16.12', end_date: '18.12', our_score: 19310, opponent_score: 17200 },
+
+        { team: 'Vortex Racing', cs_number: 1, cs_name: 'Групповой этап', stage: 1, start_date: '02.11', end_date: '04.11', our_score: 13100, opponent_score: 11200 },
+        { team: 'Vortex Racing', cs_number: 2, cs_name: 'Тур 2', stage: 1, start_date: '07.11', end_date: '09.11', our_score: 12400, opponent_score: 13150 },
+        { team: 'Vortex Racing', cs_number: 3, cs_name: '1/8 финала', stage: 2, start_date: '14.11', end_date: '16.11', our_score: 15020, opponent_score: 13640 },
+        { team: 'Vortex Racing', cs_number: 4, cs_name: '1/4 финала', stage: 3, start_date: '21.11', end_date: '23.11', our_score: 16110, opponent_score: 14750 },
+        { team: 'Vortex Racing', cs_number: 5, cs_name: 'Полуфинал', stage: 4, start_date: '28.11', end_date: '30.11', our_score: 14950, opponent_score: 15600 },
+        { team: 'Vortex Racing', cs_number: 6, cs_name: 'Финал', stage: 5, start_date: '05.12', end_date: '07.12', our_score: 16890, opponent_score: 14320 },
+        { team: 'Vortex Racing', cs_number: 7, cs_name: 'Суперкубок', stage: 6, start_date: '12.12', end_date: '14.12', our_score: 15740, opponent_score: 14900 },
+        { team: 'Vortex Racing', cs_number: 8, cs_name: 'Гранд-финал', stage: 7, start_date: '16.12', end_date: '18.12', our_score: 17120, opponent_score: 16800 },
+
+        { team: 'Cyber Drift', cs_number: 1, cs_name: 'Групповой этап', stage: 1, start_date: '02.11', end_date: '04.11', our_score: 11850, opponent_score: 12900 },
+        { team: 'Cyber Drift', cs_number: 2, cs_name: 'Тур 2', stage: 1, start_date: '07.11', end_date: '09.11', our_score: 13800, opponent_score: 11900 },
+        { team: 'Cyber Drift', cs_number: 3, cs_name: '1/8 финала', stage: 2, start_date: '14.11', end_date: '16.11', our_score: 12940, opponent_score: 13410 },
+        { team: 'Cyber Drift', cs_number: 4, cs_name: '1/4 финала', stage: 3, start_date: '21.11', end_date: '23.11', our_score: 14600, opponent_score: 12800 },
+        { team: 'Cyber Drift', cs_number: 5, cs_name: 'Полуфинал', stage: 4, start_date: '28.11', end_date: '30.11', our_score: 15220, opponent_score: 14100 },
+        { team: 'Cyber Drift', cs_number: 6, cs_name: 'Финал', stage: 5, start_date: '05.12', end_date: '07.12', our_score: 14100, opponent_score: 15800 },
+        { team: 'Cyber Drift', cs_number: 7, cs_name: 'Суперкубок', stage: 6, start_date: '12.12', end_date: '14.12', our_score: 15340, opponent_score: 13900 },
+        { team: 'Cyber Drift', cs_number: 8, cs_name: 'Гранд-финал', stage: 7, start_date: '16.12', end_date: '18.12', our_score: 14950, opponent_score: 15420 },
+
+        { team: 'Nitro Wolves', cs_number: 1, cs_name: 'Групповой этап', stage: 1, start_date: '02.11', end_date: '04.11', our_score: 10940, opponent_score: 12100 },
+        { team: 'Nitro Wolves', cs_number: 2, cs_name: 'Тур 2', stage: 1, start_date: '07.11', end_date: '09.11', our_score: 11420, opponent_score: 10800 },
+        { team: 'Nitro Wolves', cs_number: 3, cs_name: '1/8 финала', stage: 2, start_date: '14.11', end_date: '16.11', our_score: 12180, opponent_score: 12950 },
+        { team: 'Nitro Wolves', cs_number: 4, cs_name: '1/4 финала', stage: 3, start_date: '21.11', end_date: '23.11', our_score: 12800, opponent_score: 13100 },
+        { team: 'Nitro Wolves', cs_number: 5, cs_name: 'Полуфинал', stage: 4, start_date: '28.11', end_date: '30.11', our_score: 13410, opponent_score: 12750 },
+        { team: 'Nitro Wolves', cs_number: 6, cs_name: 'Финал', stage: 5, start_date: '05.12', end_date: '07.12', our_score: 13200, opponent_score: 14600 },
+        { team: 'Nitro Wolves', cs_number: 7, cs_name: 'Суперкубок', stage: 6, start_date: '12.12', end_date: '14.12', our_score: 14050, opponent_score: 13200 },
+        { team: 'Nitro Wolves', cs_number: 8, cs_name: 'Гранд-финал', stage: 7, start_date: '16.12', end_date: '18.12', our_score: 13900, opponent_score: 14500 },
+
+        { team: 'Frost Squad', cs_number: 1, cs_name: 'Групповой этап', stage: 1, start_date: '02.11', end_date: '04.11', our_score: 9800, opponent_score: 11500 },
+        { team: 'Frost Squad', cs_number: 2, cs_name: 'Тур 2', stage: 1, start_date: '07.11', end_date: '09.11', our_score: 10250, opponent_score: 11900 },
+        { team: 'Frost Squad', cs_number: 3, cs_name: '1/8 финала', stage: 2, start_date: '14.11', end_date: '16.11', our_score: 11100, opponent_score: 10450 },
+        { team: 'Frost Squad', cs_number: 4, cs_name: '1/4 финала', stage: 3, start_date: '21.11', end_date: '23.11', our_score: 10600, opponent_score: 12100 },
+        { team: 'Frost Squad', cs_number: 5, cs_name: 'Полуфинал', stage: 4, start_date: '28.11', end_date: '30.11', our_score: 11400, opponent_score: 12650 },
+        { team: 'Frost Squad', cs_number: 6, cs_name: 'Финал', stage: 5, start_date: '05.12', end_date: '07.12', our_score: 11980, opponent_score: 11300 },
+        { team: 'Frost Squad', cs_number: 7, cs_name: 'Суперкубок', stage: 6, start_date: '12.12', end_date: '14.12', our_score: 11200, opponent_score: 12800 },
+        { team: 'Frost Squad', cs_number: 8, cs_name: 'Гранд-финал', stage: 7, start_date: '16.12', end_date: '18.12', our_score: 12100, opponent_score: 13000 }
+      ],
+      team_chests: [
+        { team: 'APEX Blue', chest_value: 2480 },
+        { team: 'Vortex Racing', chest_value: 2210 },
+        { team: 'Cyber Drift', chest_value: 1960 },
+        { team: 'Nitro Wolves', chest_value: 1740 },
+        { team: 'Frost Squad', chest_value: 1490 }
+      ],
+      players: [
+        {
+          nickname: 'GhostRider', current_team: 'APEX Blue', active: true, transferred: false, teams: ['APEX Blue'],
+          garage_start: 19450, avg_cs: 2480, avg_km: 1620,
+          combined_cs: [
+            { tour: 1, team: 'APEX Blue', value: 2150 }, { tour: 2, team: 'APEX Blue', value: 2320 },
+            { tour: 3, team: 'APEX Blue', value: 2480 }, { tour: 4, team: 'APEX Blue', value: 2390 },
+            { tour: 5, team: 'APEX Blue', value: 2610 }, { tour: 6, team: 'APEX Blue', value: 2740 },
+            { tour: 7, team: 'APEX Blue', value: 2510 }, { tour: 8, team: 'APEX Blue', value: 2640 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'APEX Blue', value: 1420 }, { tour: 2, team: 'APEX Blue', value: 1580 },
+            { tour: 3, team: 'APEX Blue', value: 1690 }, { tour: 4, team: 'APEX Blue', value: 1540 },
+            { tour: 5, team: 'APEX Blue', value: 1720 }, { tour: 6, team: 'APEX Blue', value: 1770 }
+          ]
+        },
+        {
+          nickname: 'KiberFox', current_team: 'APEX Blue', active: true, transferred: true, teams: ['Cyber Drift', 'APEX Blue'],
+          garage_start: 18120, avg_cs: 2290, avg_km: 1490,
+          combined_cs: [
+            { tour: 1, team: 'Cyber Drift', value: 1950 }, { tour: 2, team: 'Cyber Drift', value: 2100 },
+            { tour: 3, team: 'Cyber Drift', value: 2180 }, { tour: 4, team: 'APEX Blue', value: 2340 },
+            { tour: 5, team: 'APEX Blue', value: 2420 }, { tour: 6, team: 'APEX Blue', value: 2510 },
+            { tour: 7, team: 'APEX Blue', value: 2390 }, { tour: 8, team: 'APEX Blue', value: 2430 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'Cyber Drift', value: 1210 }, { tour: 2, team: 'Cyber Drift', value: 1380 },
+            { tour: 3, team: 'APEX Blue', value: 1520 }, { tour: 4, team: 'APEX Blue', value: 1610 },
+            { tour: 5, team: 'APEX Blue', value: 1650 }, { tour: 6, team: 'APEX Blue', value: 1570 }
+          ]
+        },
+        {
+          nickname: 'StormV8', current_team: 'Vortex Racing', active: true, transferred: false, teams: ['Vortex Racing'],
+          garage_start: 17980, avg_cs: 2195, avg_km: 1580,
+          combined_cs: [
+            { tour: 1, team: 'Vortex Racing', value: 1980 }, { tour: 2, team: 'Vortex Racing', value: 1890 },
+            { tour: 3, team: 'Vortex Racing', value: 2240 }, { tour: 4, team: 'Vortex Racing', value: 2350 },
+            { tour: 5, team: 'Vortex Racing', value: 2120 }, { tour: 6, team: 'Vortex Racing', value: 2410 },
+            { tour: 7, team: 'Vortex Racing', value: 2260 }, { tour: 8, team: 'Vortex Racing', value: 2310 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'Vortex Racing', value: 1490 }, { tour: 2, team: 'Vortex Racing', value: 1510 },
+            { tour: 3, team: 'Vortex Racing', value: 1620 }, { tour: 4, team: 'Vortex Racing', value: 1640 },
+            { tour: 5, team: 'Vortex Racing', value: 1590 }, { tour: 6, team: 'Vortex Racing', value: 1630 }
+          ]
+        },
+        {
+          nickname: 'BlueShift', current_team: 'Vortex Racing', active: true, transferred: false, teams: ['Vortex Racing'],
+          garage_start: 16540, avg_cs: 2040, avg_km: 1320,
+          combined_cs: [
+            { tour: 1, team: 'Vortex Racing', value: 1840 }, { tour: 2, team: 'Vortex Racing', value: 1920 },
+            { tour: 3, team: 'Vortex Racing', value: 2090 }, { tour: 4, team: 'Vortex Racing', value: 2150 },
+            { tour: 5, team: 'Vortex Racing', value: 1990 }, { tour: 6, team: 'Vortex Racing', value: 2210 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'Vortex Racing', value: 1180 }, { tour: 2, team: 'Vortex Racing', value: 1290 },
+            { tour: 3, team: 'Vortex Racing', value: 1410 }, { tour: 4, team: 'Vortex Racing', value: 1350 },
+            { tour: 5, team: 'Vortex Racing', value: 1370 }
+          ]
+        },
+        {
+          nickname: 'TurboMax', current_team: 'APEX Blue', active: true, transferred: false, teams: ['APEX Blue'],
+          garage_start: 17320, avg_cs: 2140, avg_km: 1410,
+          combined_cs: [
+            { tour: 1, team: 'APEX Blue', value: 1900 }, { tour: 2, team: 'APEX Blue', value: 2040 },
+            { tour: 3, team: 'APEX Blue', value: 2190 }, { tour: 4, team: 'APEX Blue', value: 2100 },
+            { tour: 5, team: 'APEX Blue', value: 2250 }, { tour: 6, team: 'APEX Blue', value: 2360 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'APEX Blue', value: 1310 }, { tour: 2, team: 'APEX Blue', value: 1380 },
+            { tour: 3, team: 'APEX Blue', value: 1490 }, { tour: 4, team: 'APEX Blue', value: 1460 }
+          ]
+        },
+        {
+          nickname: 'NightWolf', current_team: 'Cyber Drift', active: true, transferred: false, teams: ['Cyber Drift'],
+          garage_start: 16890, avg_cs: 1980, avg_km: 1395,
+          combined_cs: [
+            { tour: 1, team: 'Cyber Drift', value: 1750 }, { tour: 2, team: 'Cyber Drift', value: 1960 },
+            { tour: 3, team: 'Cyber Drift', value: 1880 }, { tour: 4, team: 'Cyber Drift', value: 2140 },
+            { tour: 5, team: 'Cyber Drift', value: 2190 }, { tour: 6, team: 'Cyber Drift', value: 1960 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'Cyber Drift', value: 1290 }, { tour: 2, team: 'Cyber Drift', value: 1410 },
+            { tour: 3, team: 'Cyber Drift', value: 1450 }, { tour: 4, team: 'Cyber Drift', value: 1430 }
+          ]
+        },
+        {
+          nickname: 'ZeroLag', current_team: 'Cyber Drift', active: true, transferred: true, teams: ['Nitro Wolves', 'Cyber Drift'],
+          garage_start: 15900, avg_cs: 1895, avg_km: 1280,
+          combined_cs: [
+            { tour: 1, team: 'Nitro Wolves', value: 1690 }, { tour: 2, team: 'Nitro Wolves', value: 1750 },
+            { tour: 3, team: 'Cyber Drift', value: 1920 }, { tour: 4, team: 'Cyber Drift', value: 2010 },
+            { tour: 5, team: 'Cyber Drift', value: 2040 }, { tour: 6, team: 'Cyber Drift', value: 1960 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'Nitro Wolves', value: 1120 }, { tour: 2, team: 'Cyber Drift', value: 1310 },
+            { tour: 3, team: 'Cyber Drift', value: 1360 }, { tour: 4, team: 'Cyber Drift', value: 1330 }
+          ]
+        },
+        {
+          nickname: 'IceDrift', current_team: 'Frost Squad', active: true, transferred: false, teams: ['Frost Squad'],
+          garage_start: 15120, avg_cs: 1820, avg_km: 1250,
+          combined_cs: [
+            { tour: 1, team: 'Frost Squad', value: 1640 }, { tour: 2, team: 'Frost Squad', value: 1710 },
+            { tour: 3, team: 'Frost Squad', value: 1890 }, { tour: 4, team: 'Frost Squad', value: 1820 },
+            { tour: 5, team: 'Frost Squad', value: 1950 }, { tour: 6, team: 'Frost Squad', value: 1910 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'Frost Squad', value: 1150 }, { tour: 2, team: 'Frost Squad', value: 1240 },
+            { tour: 3, team: 'Frost Squad', value: 1310 }, { tour: 4, team: 'Frost Squad', value: 1300 }
+          ]
+        },
+        {
+          nickname: 'AlphaTorque', current_team: 'Nitro Wolves', active: true, transferred: false, teams: ['Nitro Wolves'],
+          garage_start: 16210, avg_cs: 1940, avg_km: 1340,
+          combined_cs: [
+            { tour: 1, team: 'Nitro Wolves', value: 1780 }, { tour: 2, team: 'Nitro Wolves', value: 1860 },
+            { tour: 3, team: 'Nitro Wolves', value: 1910 }, { tour: 4, team: 'Nitro Wolves', value: 1990 },
+            { tour: 5, team: 'Nitro Wolves', value: 2120 }, { tour: 6, team: 'Nitro Wolves', value: 1980 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'Nitro Wolves', value: 1220 }, { tour: 2, team: 'Nitro Wolves', value: 1350 },
+            { tour: 3, team: 'Nitro Wolves', value: 1410 }, { tour: 4, team: 'Nitro Wolves', value: 1380 }
+          ]
+        },
+        {
+          nickname: 'ShadowGT', current_team: 'Nitro Wolves', active: false, transferred: false, teams: ['Nitro Wolves'],
+          garage_start: 14100, avg_cs: 1490, avg_km: 980,
+          combined_cs: [
+            { tour: 1, team: 'Nitro Wolves', value: 1420 }, { tour: 2, team: 'Nitro Wolves', value: 1560 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'Nitro Wolves', value: 940 }, { tour: 2, team: 'Nitro Wolves', value: 1020 }
+          ]
+        },
+        {
+          nickname: 'Polaris', current_team: 'Frost Squad', active: true, transferred: false, teams: ['Frost Squad'],
+          garage_start: 14680, avg_cs: 1710, avg_km: 1180,
+          combined_cs: [
+            { tour: 1, team: 'Frost Squad', value: 1580 }, { tour: 2, team: 'Frost Squad', value: 1650 },
+            { tour: 3, team: 'Frost Squad', value: 1740 }, { tour: 4, team: 'Frost Squad', value: 1690 },
+            { tour: 5, team: 'Frost Squad', value: 1810 }, { tour: 6, team: 'Frost Squad', value: 1790 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'Frost Squad', value: 1090 }, { tour: 2, team: 'Frost Squad', value: 1180 },
+            { tour: 3, team: 'Frost Squad', value: 1240 }, { tour: 4, team: 'Frost Squad', value: 1210 }
+          ]
+        },
+        {
+          nickname: 'OldSchool', current_team: 'Vortex Racing', active: false, transferred: true, teams: ['Frost Squad', 'Vortex Racing'],
+          garage_start: 13850, avg_cs: 1530, avg_km: 1040,
+          combined_cs: [
+            { tour: 1, team: 'Frost Squad', value: 1480 }, { tour: 2, team: 'Vortex Racing', value: 1580 }
+          ],
+          combined_km: [
+            { tour: 1, team: 'Frost Squad', value: 990 }, { tour: 2, team: 'Vortex Racing', value: 1090 }
+          ]
+        }
+      ]
+    };
+
+    // Глобальное состояние приложения
+    let appData = null;
+    let teamsList = [];
+    let selectedRoundName = '';
+    let matrixMode = 'score';
+    let playerTeamFilter = 'ALL';
+    let hideInactive = false;
+    let currentProfilePlayer = null;
+    let currentProfileSubTab = 'cs';
+
+    // Вспомогательные функции форматирования
+    const fmt = (n) => (n === null || n === undefined || Number.isNaN(Number(n)))
+      ? '—'
+      : Math.round(Number(n)).toLocaleString('ru-RU');
+
+    const fmtCompact = (n) => {
+      if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
+      const val = Number(n);
+      if (Math.abs(val) >= 1000) return `${(val / 1000).toFixed(1)}k`;
+      return Math.round(val).toString();
+    };
+
+    const initials = (name) => {
+      if (!name) return '?';
+      const clean = String(name).trim();
+      const parts = clean.split(/[\s_-]+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return clean.slice(0, 2).toUpperCase();
+    };
+
+    const escapeHtml = (str) => String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    // Загрузка JSON с автоматическим фолбэком на демо-данные
+    async function loadData() {
+      try {
+        const resp = await fetch(`./dashboard_data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const json = await resp.json();
+        if (!json || !json.team_cs_results) throw new Error('Некорректный формат JSON');
+        appData = json;
+      } catch (err) {
+        console.warn('Используются демо-данные:', err.message);
+        appData = DEMO_DATA;
+        document.getElementById('demo-banner').classList.remove('hidden');
+        document.getElementById('header-pill-txt').textContent = 'ДЕМО';
+      }
+
+      document.getElementById('loader').classList.add('hidden');
+      initApp();
+    }
+
+    function initApp() {
+      const meta = appData.meta || {};
+      document.getElementById('header-title').textContent = `Сезон ${meta.season ?? '—'} · ${meta.year ?? ''}`;
+      if (meta.exported_at) {
+        const d = new Date(meta.exported_at);
+        const formatted = Number.isNaN(d.getTime())
+          ? meta.exported_at
+          : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        document.getElementById('header-meta').textContent = `Обновлено: ${formatted}`;
+      } else {
+        document.getElementById('header-meta').textContent = 'Статистика клана';
+      }
+
+      const teamSet = new Set();
+      (appData.team_cs_results || []).forEach(r => r.team && teamSet.add(r.team));
+      (appData.players || []).forEach(p => p.current_team && teamSet.add(p.current_team));
+      teamsList = [...teamSet].sort((a, b) => a.localeCompare(b, 'ru'));
+
+      renderStandings();
+      initCupTab();
+      renderMatrix();
+      initPlayersTab();
+      switchTab('standings');
+    }
+
+    // Переключение основных вкладок
+    function switchTab(name) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      const view = document.getElementById(`tab-${name}`);
+      const btn = document.querySelector(`.nav-btn[data-tab="${name}"]`);
+      if (view) view.classList.add('active');
+      if (btn) btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- ВКЛАДКА 1: ТАБЛИЦА ЧЕМПИОНАТА ---
+    function renderStandings() {
+      const stats = teamsList.map(team => {
+        const matches = (appData.team_cs_results || [])
+          .filter(r => r.team === team && r.our_score !== null && r.opponent_score !== null)
+          .sort((a, b) => (a.cs_number || 0) - (b.cs_number || 0));
+
+        const wins = matches.filter(r => r.our_score > r.opponent_score).length;
+        const losses = matches.filter(r => r.our_score < r.opponent_score).length;
+        const totalScore = matches.reduce((s, r) => s + (r.our_score || 0), 0);
+        const form = matches.slice(-5).map(r => r.our_score > r.opponent_score ? 'W' : 'L');
+
+        const chests = (appData.team_chests || []).filter(c => c.team === team && c.chest_value !== null);
+        const latestChest = chests.length ? chests[chests.length - 1].chest_value : null;
+
+        const activePlayers = (appData.players || []).filter(p => p.current_team === team && p.active).length;
+
+        return { team, played: matches.length, wins, losses, totalScore, form, latestChest, activePlayers };
+      });
+
+      stats.sort((a, b) => (b.wins - a.wins) || (b.totalScore - a.totalScore));
+
+      // KPI сверху
+      const totalMatches = stats.reduce((s, t) => s + t.played, 0);
+      const activeTotal = (appData.players || []).filter(p => p.active).length;
+      document.getElementById('standings-kpi').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-val mono">${teamsList.length}</div>
+          <div class="kpi-lbl">Команд</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val mono">${totalMatches}</div>
+          <div class="kpi-lbl">Сыграно игр</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val mono">${activeTotal}</div>
+          <div class="kpi-lbl">Игроков</div>
+        </div>
+      `;
+
+      const tbody = document.getElementById('standings-tbody');
+      tbody.innerHTML = stats.map((t, idx) => {
+        const rank = idx + 1;
+        const rankCls = rank <= 3 ? `rank-${rank}` : '';
+        const formHtml = t.form.map(res =>
+          `<span class="f-dot ${res === 'W' ? 'f-w' : 'f-l'}">${res === 'W' ? 'В' : 'П'}</span>`
+        ).join('');
+
+        return `
+          <tr class="${rankCls}" data-team="${escapeHtml(t.team)}">
+            <td class="col-team">
+              <div class="team-cell-inner">
+                <span class="rank-badge">${rank}</span>
+                <div>
+                  <div class="team-name-txt">${escapeHtml(t.team)}</div>
+                  <div class="team-sub-txt">${t.activePlayers} акт.</div>
+                </div>
+              </div>
+            </td>
+            <td class="mono">${t.played}</td>
+            <td class="mono" style="color:var(--win);font-weight:700;">${t.wins}</td>
+            <td class="mono" style="color:var(--loss);font-weight:700;">${t.losses}</td>
+            <td class="mono pts-cell">${fmt(t.totalScore)}</td>
+            <td><div class="form-dots">${formHtml || '—'}</div></td>
+            <td class="mono" style="color:var(--text-soft);">${fmt(t.latestChest)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr').forEach(row => {
+        row.addEventListener('click', () => {
+          playerTeamFilter = row.dataset.team;
+          syncPlayerTeamPills();
+          renderPlayers();
+          switchTab('players');
+        });
       });
     }
 
-    function renderTeams(teams) {
-      const container = document.getElementById('tab-teams');
-      container.innerHTML = teams.map(team => {
-        const matches = appData.team_cs_results.filter(r => r.team === team && r.our_score !== null);
-        const wins = matches.filter(r => r.our_score > r.opponent_score).length;
-        const losses = matches.filter(r => r.our_score < r.opponent_score).length;
-        const totalScore = matches.reduce((s, r) => s + r.our_score, 0);
+    // --- ВКЛАДКА 2: КУБОК ---
+    function initCupTab() {
+      const results = appData.team_cs_results || [];
+      const roundMap = new Map();
+      results.forEach(r => {
+        const name = r.cs_name || `Тур ${r.cs_number}`;
+        if (!roundMap.has(name)) {
+          roundMap.set(name, {
+            name,
+            cs_number: r.cs_number || 0,
+            stage: r.stage,
+            start_date: r.start_date,
+            end_date: r.end_date
+          });
+        }
+      });
 
-        const chests = appData.team_chests.filter(c => c.team === team && c.chest_value !== null);
-        const lastChest = chests.length ? chests[chests.length - 1].chest_value : null;
+      const rounds = [...roundMap.values()].sort((a, b) => b.cs_number - a.cs_number);
+      if (!rounds.length) {
+        document.getElementById('cup-matches-list').innerHTML = '<div class="empty-state">Нет данных по раундам</div>';
+        return;
+      }
 
-        const players = appData.players.filter(p => p.current_team === team && p.active);
-        const avgCs = players.length
-          ? players.reduce((s, p) => s + (p.avg_cs || 0), 0) / players.length
-          : 0;
+      selectedRoundName = rounds[0].name;
+      const pillsEl = document.getElementById('round-pills');
+      pillsEl.innerHTML = rounds.map((rnd, i) => `
+        <button class="pill-btn ${i === 0 ? 'active' : ''}" data-round="${escapeHtml(rnd.name)}">
+          ${escapeHtml(rnd.name)}
+        </button>
+      `).join('');
+
+      pillsEl.querySelectorAll('.pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pillsEl.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedRoundName = btn.dataset.round;
+          renderCupMatches(rounds);
+        });
+      });
+
+      renderCupMatches(rounds);
+    }
+
+    function renderCupMatches(rounds) {
+      const info = rounds.find(r => r.name === selectedRoundName);
+      document.getElementById('round-meta').innerHTML = `
+        <div>
+          <div class="round-name-big">${escapeHtml(info?.name || '')}</div>
+          <div class="round-dates">${escapeHtml(info?.start_date || '—')} — ${escapeHtml(info?.end_date || '—')} · Тур #${info?.cs_number ?? '—'}</div>
+        </div>
+        <span class="stage-badge">Этап ${info?.stage ?? '—'}</span>
+      `;
+
+      const matches = (appData.team_cs_results || []).filter(r =>
+        (r.cs_name || `Тур ${r.cs_number}`) === selectedRoundName && r.our_score !== null
+      );
+
+      const listEl = document.getElementById('cup-matches-list');
+      if (!matches.length) {
+        listEl.innerHTML = '<div class="empty-state">В этом раунде пока нет результатов</div>';
+        return;
+      }
+
+      listEl.innerHTML = matches.map(m => {
+        const isWin = m.our_score >= m.opponent_score;
+        const delta = m.our_score - m.opponent_score;
+        const total = Math.max(1, m.our_score + m.opponent_score);
+        const pct = Math.max(8, Math.min(92, Math.round((m.our_score / total) * 100)));
 
         return `
-          <div class="card">
-            <div class="card-header">
-              <span class="team-badge">${team}</span>
-              <span style="font-size:13px;color:var(--hint)">Активных: ${players.length}</span>
+          <div class="match-card" onclick="this.classList.toggle('expanded')">
+            <div class="match-top">
+              <div class="match-team-chip">
+                <span class="mini-shield">${escapeHtml(initials(m.team))}</span>
+                <span>${escapeHtml(m.team)}</span>
+              </div>
+              <span class="status-pill ${isWin ? 'status-win' : 'status-loss'}">${isWin ? 'Победа' : 'Поражение'}</span>
             </div>
-            <div class="stats-grid">
-              <div class="stat-box">
-                <div class="stat-val" style="color:var(--win)">${wins}–${losses}</div>
-                <div class="stat-lbl">Победы–Пор.</div>
+            <div class="scoreline-row">
+              <div class="score-side">
+                <span class="score-lbl">Наш счёт</span>
+                <span class="score-val mono ${isWin ? 'win' : ''}">${fmt(m.our_score)}</span>
               </div>
-              <div class="stat-box">
-                <div class="stat-val">${fmt(totalScore)}</div>
-                <div class="stat-lbl">Очки CS</div>
-              </div>
-              <div class="stat-box">
-                <div class="stat-val">${fmt(lastChest)}</div>
-                <div class="stat-lbl">Посл. сундук</div>
+              <div class="score-vs">VS</div>
+              <div class="score-side right">
+                <span class="score-lbl">Соперник</span>
+                <span class="score-val mono ${!isWin ? 'loss' : ''}">${fmt(m.opponent_score)}</span>
               </div>
             </div>
-            <div style="margin-top:8px;font-size:12px;color:var(--hint);">
-              Средний CS состава: <strong style="color:var(--text)">${fmt(avgCs)}</strong>
+            <div class="diff-bar-track" aria-hidden="true">
+              <div class="diff-bar-our ${isWin ? 'win' : ''}" style="width:${pct}%;"></div>
+            </div>
+            <div class="match-details">
+              <div>Разница очков: <strong class="mono ${delta >= 0 ? 'delta-pos' : 'delta-neg'}">${delta >= 0 ? '+' : ''}${fmt(delta)}</strong></div>
+              <div style="margin-top:4px;color:var(--muted);">Даты проведения: ${escapeHtml(m.start_date || '—')} — ${escapeHtml(m.end_date || '—')}</div>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function renderTours() {
-      const container = document.getElementById('tours-list');
-      const filtered = appData.team_cs_results
-        .filter(r => r.our_score !== null)
-        .filter(r => tourTeamFilter === 'ALL' || r.team === tourTeamFilter)
-        .sort((a, b) => b.cs_number - a.cs_number);
+    // --- ВКЛАДКА 3: EXCEL-МАТРИЦА МАТЧЕЙ ---
+    function renderMatrix() {
+      const results = appData.team_cs_results || [];
+      const tours = [...new Set(results.map(r => r.cs_number))].filter(n => n !== null && n !== undefined).sort((a, b) => a - b);
 
-      container.innerHTML = filtered.map(r => {
-        const isWin = r.our_score > r.opponent_score;
-        return `
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <strong>#${r.cs_number} ${r.cs_name || 'Турнир'}</strong>
-                <div style="font-size:11px;color:var(--hint)">${r.start_date} — ${r.end_date} · Этап ${r.stage ?? '—'}</div>
-              </div>
-              <span class="team-badge">${r.team}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:16px;font-weight:700;">${fmt(r.our_score)} : ${fmt(r.opponent_score)}</span>
-              <span class="${isWin ? 'status-win' : 'status-loss'}">${isWin ? 'Победа' : 'Поражение'}</span>
-            </div>
-          </div>
-        `;
-      }).join('') || '<div class="loader">Нет сыгранных турниров</div>';
+      let html = '<table class="matrix-table"><thead><tr><th class="m-team">Команда</th>';
+      tours.forEach(t => { html += `<th class="mono">#${t}</th>`; });
+      html += '<th>Итого</th></tr></thead><tbody>';
+
+      teamsList.forEach(team => {
+        let totalOur = 0;
+        let totalDelta = 0;
+        html += `<tr><td class="m-team">${escapeHtml(team)}</td>`;
+        tours.forEach(tourNum => {
+          const m = results.find(r => r.team === team && r.cs_number === tourNum && r.our_score !== null);
+          if (!m) {
+            html += '<td class="cell-empty">—</td>';
+          } else {
+            const isWin = m.our_score >= m.opponent_score;
+            const delta = m.our_score - m.opponent_score;
+            totalOur += m.our_score;
+            totalDelta += delta;
+            const cls = isWin ? 'cell-win' : 'cell-loss';
+            const text = matrixMode === 'score'
+              ? `${fmtCompact(m.our_score)}:${fmtCompact(m.opponent_score)}`
+              : `${delta >= 0 ? '+' : ''}${fmtCompact(delta)}`;
+            html += `<td class="mono ${cls}">${text}</td>`;
+          }
+        });
+        const totalText = matrixMode === 'score'
+          ? fmtCompact(totalOur)
+          : `${totalDelta >= 0 ? '+' : ''}${fmtCompact(totalDelta)}`;
+        html += `<td class="mono cell-total">${totalText}</td></tr>`;
+      });
+
+      html += '</tbody></table>';
+      document.getElementById('matrix-container').innerHTML = html;
+    }
+
+    // --- ВКЛАДКА 4: ИГРОКИ ---
+    function initPlayersTab() {
+      const pillsEl = document.getElementById('player-team-pills');
+      pillsEl.innerHTML = ['ALL', ...teamsList].map(team => `
+        <button class="pill-btn ${team === playerTeamFilter ? 'active' : ''}" data-team="${escapeHtml(team)}">
+          ${team === 'ALL' ? 'Все команды' : escapeHtml(team)}
+        </button>
+      `).join('');
+
+      pillsEl.querySelectorAll('.pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playerTeamFilter = btn.dataset.team;
+          syncPlayerTeamPills();
+          renderPlayers();
+        });
+      });
+
+      document.getElementById('player-search').addEventListener('input', renderPlayers);
+      document.getElementById('player-sort').addEventListener('change', renderPlayers);
+      document.getElementById('toggle-inactive').addEventListener('click', (e) => {
+        hideInactive = !hideInactive;
+        e.currentTarget.classList.toggle('active', hideInactive);
+        document.getElementById('toggle-inactive-txt').textContent = hideInactive ? 'Только активные' : 'Скрыть выбывших';
+        renderPlayers();
+      });
+
+      renderPlayers();
+    }
+
+    function syncPlayerTeamPills() {
+      document.querySelectorAll('#player-team-pills .pill-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.team === playerTeamFilter);
+      });
     }
 
     function renderPlayers() {
-      const query = document.getElementById('player-search').value.trim().toLowerCase();
+      const q = document.getElementById('player-search').value.trim().toLowerCase();
       const sortBy = document.getElementById('player-sort').value;
 
-      let list = appData.players.filter(p => {
-        const matchTeam = playerTeamFilter === 'ALL' || p.current_team === playerTeamFilter;
-        const matchSearch = p.nickname.toLowerCase().includes(query);
-        return matchTeam && matchSearch;
+      let list = (appData.players || []).filter(p => {
+        if (playerTeamFilter !== 'ALL' && p.current_team !== playerTeamFilter) return false;
+        if (hideInactive && !p.active) return false;
+        if (q && !String(p.nickname || '').toLowerCase().includes(q)) return false;
+        return true;
       });
 
       list.sort((a, b) => {
-        if (sortBy === 'nickname') return a.nickname.localeCompare(b.nickname, 'ru');
-        return (b[sortBy] || -1) - (a[sortBy] || -1);
+        if (sortBy === 'nickname') return String(a.nickname).localeCompare(String(b.nickname), 'ru');
+        return (Number(b[sortBy]) || -1) - (Number(a[sortBy]) || -1);
       });
 
-      const container = document.getElementById('players-list');
-      container.innerHTML = list.map((p, idx) => `
-        <div class="card player-row" data-nick="${p.nickname.replace(/"/g, '&quot;')}">
-          <div>
-            <div class="player-name">
-              ${p.nickname}
-              ${!p.active ? '<span class="tag tag-inactive">выбыл</span>' : ''}
+      document.getElementById('players-count').textContent = `${list.length} чел.`;
+      const listEl = document.getElementById('players-list');
+
+      if (!list.length) {
+        listEl.innerHTML = '<div class="empty-state">Игроки не найдены</div>';
+        return;
+      }
+
+      listEl.innerHTML = list.map((p, idx) => `
+        <div class="player-card" data-nick="${escapeHtml(p.nickname)}">
+          <div class="p-rank mono">${idx + 1}</div>
+          <div class="avatar ${!p.active ? 'inactive' : ''}">${escapeHtml(initials(p.nickname))}</div>
+          <div class="p-main">
+            <div class="p-name-row">
+              <span class="p-nick">${escapeHtml(p.nickname)}</span>
               ${p.transferred ? '<span class="tag tag-transfer">трансфер</span>' : ''}
+              ${!p.active ? '<span class="tag tag-inactive">выбыл</span>' : ''}
             </div>
-            <div class="player-sub">${p.current_team} · Гараж: ${fmt(p.garage_start)}</div>
+            <div class="p-meta">
+              <span>${escapeHtml(p.current_team)}</span>
+              <span>·</span>
+              <span class="mono">Гараж: ${fmtCompact(p.garage_start)}</span>
+            </div>
           </div>
-          <div class="player-score">
-            <div style="font-size:15px;font-weight:700;">${fmt(p.avg_cs)}</div>
-            <div class="player-sub">KM: ${fmt(p.avg_km)}</div>
+          <div class="p-metrics">
+            <div class="metric-box">
+              <div class="metric-v cs mono">${fmt(p.avg_cs)}</div>
+              <div class="metric-l">Ср. CS</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-v mono">${fmt(p.avg_km)}</div>
+              <div class="metric-l">Ср. KM</div>
+            </div>
           </div>
         </div>
-      `).join('') || '<div class="loader">Игроки не найдены</div>';
+      `).join('');
 
-      container.querySelectorAll('.player-row').forEach(el => {
-        el.onclick = () => openPlayerModal(el.dataset.nick);
+      listEl.querySelectorAll('.player-card').forEach(card => {
+        card.addEventListener('click', () => openPlayerProfile(card.dataset.nick));
       });
     }
 
-    function openPlayerModal(nickname) {
-      const p = appData.players.find(pl => pl.nickname === nickname);
-      if (!p) return;
+    // --- ПРОФИЛЬ ИГРОКА С SVG-ГРАФИКАМИ ---
+    function buildSvgTrendChart(items, avgVal, color) {
+      if (!items || !items.length) {
+        return '<div class="empty-state" style="padding:14px;">Недостаточно данных для графика</div>';
+      }
+      const sorted = [...items].sort((a, b) => (a.tour || 0) - (b.tour || 0));
+      const w = 320, h = 110, padX = 24, padTop = 18, padBot = 22;
+      const values = sorted.map(i => Number(i.value) || 0);
+      const maxV = Math.max(...values, avgVal || 0, 1);
+      const minV = Math.max(0, Math.min(...values, avgVal || values[0]) * 0.85);
+      const span = Math.max(1, maxV - minV);
 
-      const csRows = (p.combined_cs || [])
-        .sort((a, b) => a.tour - b.tour)
-        .map(item => `<tr><td>Тур #${item.tour}</td><td>${item.team}</td><td class="num">${fmt(item.value)}</td></tr>`)
-        .join('');
+      const xAt = (i) => sorted.length === 1
+        ? w / 2
+        : padX + (i * (w - padX * 2)) / (sorted.length - 1);
+      const yAt = (v) => padTop + (1 - (v - minV) / span) * (h - padTop - padBot);
 
-      const kmRows = (p.combined_km || [])
-        .sort((a, b) => a.tour - b.tour)
-        .map(item => `<tr><td>Сундук #${item.tour}</td><td>${item.team}</td><td class="num">${fmt(item.value)}</td></tr>`)
-        .join('');
+      const barW = Math.max(10, Math.min(24, (w - padX * 2) / sorted.length - 6));
+      const bars = sorted.map((item, i) => {
+        const x = xAt(i) - barW / 2;
+        const y = yAt(item.value);
+        const bh = Math.max(2, h - padBot - y);
+        return `
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${color}" fill-opacity="0.28" stroke="${color}" stroke-width="1"/>
+          <text x="${xAt(i).toFixed(1)}" y="${(h - 6).toFixed(1)}" fill="#7b93b8" font-size="9" text-anchor="middle">#${item.tour}</text>
+        `;
+      }).join('');
 
-      document.getElementById('modal-content').innerHTML = `
-        <h2 style="font-size:20px;margin-bottom:4px;">${p.nickname}</h2>
-        <div style="font-size:13px;color:var(--hint);margin-bottom:12px;">
-          Команда: <strong>${p.current_team}</strong> · Гараж: ${fmt(p.garage_start)}
-          ${p.transferred ? `· История: ${p.teams.join(' → ')}` : ''}
-        </div>
-        <div class="stats-grid" style="margin-bottom:16px;">
-          <div class="stat-box">
-            <div class="stat-val">${fmt(p.avg_cs)}</div>
-            <div class="stat-lbl">Средний CS</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-val">${fmt(p.avg_km)}</div>
-            <div class="stat-lbl">Средний KM</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-val">${p.active ? 'Да' : 'Нет'}</div>
-            <div class="stat-lbl">В команде</div>
-          </div>
-        </div>
-        <h3 style="font-size:14px;margin-top:12px;">Результаты по турнирам (CS)</h3>
-        <table>
-          <thead><tr><th>Турнир</th><th>Команда</th><th class="num">Очки</th></tr></thead>
-          <tbody>${csRows || '<tr><td colspan="3">Нет данных</td></tr>'}</tbody>
-        </table>
-        <h3 style="font-size:14px;margin-top:16px;">Пробег (KM)</h3>
-        <table>
-          <thead><tr><th>Сундук</th><th>Команда</th><th class="num">KM</th></tr></thead>
-          <tbody>${kmRows || '<tr><td colspan="3">Нет данных</td></tr>'}</tbody>
-        </table>
+      const linePts = sorted.map((item, i) => `${xAt(i).toFixed(1)},${yAt(item.value).toFixed(1)}`).join(' ');
+      const avgY = avgVal ? yAt(avgVal) : null;
+      const avgLine = avgY !== null
+        ? `<line x1="${padX - 8}" y1="${avgY.toFixed(1)}" x2="${w - padX + 8}" y2="${avgY.toFixed(1)}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 3"/>`
+        : '';
+
+      const dots = sorted.map((item, i) =>
+        `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(item.value).toFixed(1)}" r="3" fill="${color}"/>`
+      ).join('');
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="Тренд">
+          ${bars}
+          ${avgLine}
+          <polyline fill="none" stroke="${color}" stroke-width="2" points="${linePts}"/>
+          ${dots}
+        </svg>
       `;
+    }
+
+    function openPlayerProfile(nickname) {
+      const p = (appData.players || []).find(pl => pl.nickname === nickname);
+      if (!p) return;
+      currentProfilePlayer = p;
+      currentProfileSubTab = 'cs';
+      renderPlayerModal();
       document.getElementById('player-modal').classList.add('open');
     }
 
-    function switchTab(tabName) {
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-      document.querySelector(`.nav-btn[data-tab="${tabName}"]`).classList.add('active');
+    function renderPlayerModal() {
+      const p = currentProfilePlayer;
+      if (!p) return;
+
+      const csItems = [...(p.combined_cs || [])].sort((a, b) => (a.tour || 0) - (b.tour || 0));
+      const kmItems = [...(p.combined_km || [])].sort((a, b) => (a.tour || 0) - (b.tour || 0));
+
+      const isCs = currentProfileSubTab === 'cs';
+      const activeItems = isCs ? csItems : kmItems;
+      const avgVal = isCs ? (p.avg_cs || 0) : (p.avg_km || 0);
+      const color = isCs ? '#38bdf8' : '#10b981';
+
+      const rowsHtml = activeItems.map(item => {
+        const diff = (Number(item.value) || 0) - avgVal;
+        const diffCls = diff >= 0 ? 'delta-pos' : 'delta-neg';
+        const label = isCs ? `Тур #${item.tour}` : `Сундук #${item.tour}`;
+        return `
+          <tr>
+            <td>${label}</td>
+            <td style="color:var(--muted);">${escapeHtml(item.team || '—')}</td>
+            <td class="num mono" style="font-weight:700;">${fmt(item.value)}</td>
+            <td class="num mono ${diffCls}">${diff >= 0 ? '+' : ''}${fmt(diff)}</td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="4" class="empty-state">Нет записей</td></tr>';
+
+      const transferHtml = p.transferred && Array.isArray(p.teams) && p.teams.length > 1
+        ? `<div class="transfer-chain">⇄ ${p.teams.map(escapeHtml).join(' → ')}</div>`
+        : '';
+
+      document.getElementById('modal-body').innerHTML = `
+        <div class="profile-hero">
+          <div class="profile-avatar">${escapeHtml(initials(p.nickname))}</div>
+          <div style="min-width:0;">
+            <div class="profile-nick">${escapeHtml(p.nickname)}</div>
+            <div class="profile-sub">${escapeHtml(p.current_team)} · ${p.active ? 'В основном составе' : 'Выбыл из состава'}</div>
+            ${transferHtml}
+          </div>
+        </div>
+
+        <div class="kpi-grid-4">
+          <div class="kpi-card">
+            <div class="kpi-val mono" style="font-size:14px;">${fmt(p.avg_cs)}</div>
+            <div class="kpi-lbl">Ср. CS</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val mono" style="font-size:14px;color:var(--win);">${fmt(p.avg_km)}</div>
+            <div class="kpi-lbl">Ср. KM</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val mono" style="font-size:14px;color:var(--text);">${fmtCompact(p.garage_start)}</div>
+            <div class="kpi-lbl">Гараж</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val mono" style="font-size:14px;color:var(--amber);">${csItems.length}</div>
+            <div class="kpi-lbl">Туров</div>
+          </div>
+        </div>
+
+        <div class="segmented" style="margin-bottom:10px;">
+          <button class="seg-btn ${isCs ? 'active' : ''}" data-profile-tab="cs">CS (Чемпионат)</button>
+          <button class="seg-btn ${!isCs ? 'active' : ''}" data-profile-tab="km">KM (Пробег/Сундуки)</button>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-title">
+            <span>Динамика ${isCs ? 'очков CS' : 'пробега KM'}</span>
+            <span style="color:#f59e0b;">--- Ср.: ${fmt(avgVal)}</span>
+          </div>
+          ${buildSvgTrendChart(activeItems, avgVal, color)}
+        </div>
+
+        <div class="card">
+          <table class="detail-table">
+            <thead>
+              <tr>
+                <th>${isCs ? 'Тур' : 'Сундук'}</th>
+                <th>Команда</th>
+                <th class="num">${isCs ? 'Очки CS' : 'KM'}</th>
+                <th class="num">vs Ср.</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+
+      document.querySelectorAll('[data-profile-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentProfileSubTab = btn.dataset.profileTab;
+          renderPlayerModal();
+        });
+      });
     }
 
+    // Привязка глобальных событий
     document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.onclick = () => switchTab(btn.dataset.tab);
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
-    document.getElementById('player-search').oninput = renderPlayers;
-    document.getElementById('player-sort').onchange = renderPlayers;
-    document.getElementById('modal-close').onclick = () => {
-      document.getElementById('player-modal').classList.remove('open');
-    };
-    document.getElementById('player-modal').onclick = (e) => {
-      if (e.target.id === 'player-modal') e.target.classList.remove('open');
-    };
 
-    init();
+    document.querySelectorAll('[data-matrix-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-matrix-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        matrixMode = btn.dataset.matrixMode;
+        renderMatrix();
+      });
+    });
+
+    document.getElementById('modal-close').addEventListener('click', () => {
+      document.getElementById('player-modal').classList.remove('open');
+    });
+
+    document.getElementById('player-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'player-modal') e.currentTarget.classList.remove('open');
+    });
+
+    document.getElementById('demo-close').addEventListener('click', () => {
+      document.getElementById('demo-banner').classList.add('hidden');
+    });
+
+    // Старт загрузки данных
+    window.addEventListener('DOMContentLoaded', loadData);
   </script>
 </body>
 </html>
