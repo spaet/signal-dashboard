@@ -10,10 +10,8 @@
       --bg-0: #060d1f;
       --bg-1: #0b1633;
       --bg-2: #11224d;
-      --bg-3: #183069;
       --text: #eef4ff;
       --muted: #8ea6d6;
-      --accent: #3b82f6;
       --accent-2: #60a5fa;
       --border: rgba(125, 168, 255, 0.18);
       --loss-bg: rgba(239, 68, 68, 0.24);
@@ -64,6 +62,31 @@
       white-space: nowrap;
     }
 
+    .error-banner {
+      display: none;
+      margin: 12px auto 0;
+      max-width: 960px;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      background: rgba(127, 29, 29, 0.35);
+      color: #fee2e2;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .error-banner.visible { display: block; }
+    .error-actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-sm {
+      background: var(--bg-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     main { padding: 12px; max-width: 960px; margin: 0 auto; }
     .section { display: none; }
     .section.active { display: block; }
@@ -77,29 +100,12 @@
     }
     .card-title { font-size: 13px; font-weight: 700; color: var(--accent-2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
 
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .kpi {
-      background: rgba(6, 13, 31, 0.55);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    .kpi { background: rgba(6, 13, 31, 0.55); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
     .kpi-label { font-size: 11px; color: var(--muted); }
     .kpi-val { font-size: 18px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
 
-    .chips {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      margin-bottom: 10px;
-      scrollbar-width: none;
-    }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
     .chip {
       background: var(--bg-1);
@@ -112,55 +118,19 @@
       white-space: nowrap;
       cursor: pointer;
     }
-    .chip.active {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #fff;
-      border-color: #60a5fa;
-    }
+    .chip.active { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border-color: #60a5fa; }
 
-    .table-wrap {
-      overflow-x: auto;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(6, 13, 31, 0.65);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-    th, td {
-      padding: 8px 8px;
-      border-bottom: 1px solid rgba(125, 168, 255, 0.12);
-      white-space: nowrap;
-      text-align: left;
-    }
-    th {
-      background: rgba(24, 48, 105, 0.75);
-      color: var(--accent-2);
-      font-weight: 700;
-      position: sticky;
-      top: 0;
-      z-index: 2;
-    }
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); background: rgba(6, 13, 31, 0.65); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px; border-bottom: 1px solid rgba(125, 168, 255, 0.12); white-space: nowrap; text-align: left; }
+    th { background: rgba(24, 48, 105, 0.75); color: var(--accent-2); font-weight: 700; position: sticky; top: 0; z-index: 2; }
     th.num, td.num { text-align: right; }
     th.center, td.center { text-align: center; }
 
-    .sticky-col {
-      position: sticky;
-      left: 0;
-      background: #0d1d42;
-      z-index: 1;
-      border-right: 1px solid var(--border);
-    }
+    .sticky-col { position: sticky; left: 0; background: #0d1d42; z-index: 1; border-right: 1px solid var(--border); }
     th.sticky-col { z-index: 3; background: #183069; }
 
-    .row-highlight td, .row-highlight td.sticky-col {
-      background: var(--highlight) !important;
-      font-weight: 700;
-      color: #ffffff;
-    }
+    .row-highlight td, .row-highlight td.sticky-col { background: var(--highlight) !important; font-weight: 700; color: #ffffff; }
     .clickable { cursor: pointer; }
     .clickable:hover td { filter: brightness(1.12); }
 
@@ -170,116 +140,34 @@
     .cell-win-3 { background: var(--win-3-bg) !important; color: var(--win-3-txt); font-weight: 800; }
 
     .pill-list { display: flex; flex-wrap: wrap; gap: 6px; }
-    .mini-pill {
-      background: rgba(37, 99, 235, 0.16);
-      border: 1px solid rgba(96, 165, 250, 0.3);
-      border-radius: 8px;
-      padding: 5px 8px;
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-    }
+    .mini-pill { background: rgba(37, 99, 235, 0.16); border: 1px solid rgba(96, 165, 250, 0.3); border-radius: 8px; padding: 5px 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
 
     .cup-mode-switch {
-      position: fixed;
-      bottom: 62px;
-      left: 0;
-      right: 0;
-      z-index: 35;
-      display: none;
-      justify-content: center;
-      gap: 8px;
-      padding: 6px 12px;
+      position: fixed; bottom: 62px; left: 0; right: 0; z-index: 35;
+      display: none; justify-content: center; gap: 8px; padding: 6px 12px;
       background: linear-gradient(180deg, rgba(6, 13, 31, 0), rgba(6, 13, 31, 0.95) 35%);
     }
     .cup-mode-switch.visible { display: flex; }
-    .cup-mode-btn {
-      flex: 1;
-      max-width: 220px;
-      padding: 8px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-2);
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .cup-mode-btn.active {
-      background: linear-gradient(135deg, #2563eb, #3b82f6);
-      color: #fff;
-      border-color: #93c5fd;
-    }
+    .cup-mode-btn { flex: 1; max-width: 220px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-2); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .cup-mode-btn.active { background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff; border-color: #93c5fd; }
 
     nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 40;
-      background: rgba(7, 15, 36, 0.96);
-      backdrop-filter: blur(12px);
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: rgba(7, 15, 36, 0.96); backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      display: grid; grid-template-columns: repeat(6, 1fr);
       padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
     }
-    .nav-btn {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 10px;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      cursor: pointer;
-      padding: 4px 2px;
-    }
+    .nav-btn { background: none; border: none; color: var(--muted); font-size: 10px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; padding: 4px 2px; }
     .nav-btn span.ico { font-size: 15px; line-height: 1; }
     .nav-btn.active { color: var(--accent-2); }
 
-    .modal-bg {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(2, 6, 18, 0.78);
-      align-items: flex-end;
-    }
+    .modal-bg { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(2, 6, 18, 0.78); align-items: flex-end; }
     .modal-bg.open { display: flex; }
-    .modal {
-      width: 100%;
-      max-height: 84vh;
-      overflow-y: auto;
-      background: var(--bg-1);
-      border-top: 1px solid var(--accent-2);
-      border-radius: 18px 18px 0 0;
-      padding: 14px;
-    }
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .modal-close {
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      font-size: 18px;
-      cursor: pointer;
-    }
-
-    .empty {
-      text-align: center;
-      padding: 36px 16px;
-      color: var(--muted);
-      font-size: 13px;
-    }
+    .modal { width: 100%; max-height: 84vh; overflow-y: auto; background: var(--bg-1); border-top: 1px solid var(--accent-2); border-radius: 18px 18px 0 0; padding: 14px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .modal-close { background: var(--bg-2); border: 1px solid var(--border); color: var(--text); width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+    .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
@@ -290,6 +178,14 @@
     </div>
     <div class="user-pill" id="user-badge">Markisь</div>
   </header>
+
+  <div class="error-banner" id="error-banner">
+    <div id="error-text"></div>
+    <div class="error-actions">
+      <button class="btn-sm" id="retry-btn">Повторить загрузку</button>
+      <button class="btn-sm" id="demo-btn">Загрузить демо-данные</button>
+    </div>
+  </div>
 
   <main>
     <section id="tab-profile" class="section active"></section>
@@ -332,19 +228,13 @@
 
   <script>
     const DATA_URL = './dashboard_data.json';
-    const TELEGRAM_NICK_MAP = {
-      // '123456789': 'Markisь'
-    };
+    const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = 'Markisь';
 
     const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
+    if (tg) { tg.ready(); tg.expand(); }
 
     let DB = null;
-    let activeTab = 'profile';
     let cupMode = 'cup';
     let selectedCupRound = null;
     let selectedLbTeam = null;
@@ -353,23 +243,20 @@
     const toNum = (v) => {
       if (typeof v === 'number') return Number.isFinite(v) ? v : null;
       if (typeof v === 'string') {
-        const cleaned = v.replace(/\s+/g, '').replace(',', '.');
-        const n = Number(cleaned);
+        const n = Number(v.replace(/\s+/g, '').replace(',', '.'));
         return Number.isFinite(n) ? n : null;
       }
       return null;
     };
     const avg = (arr) => {
       const vals = arr.map(toNum).filter(v => v !== null);
-      if (!vals.length) return null;
-      return vals.reduce((a, b) => a + b, 0) / vals.length;
+      return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     };
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
     function resolveCurrentNick() {
       const tgId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : null;
-      if (tgId && TELEGRAM_NICK_MAP[tgId]) return TELEGRAM_NICK_MAP[tgId];
-      return DEFAULT_NICK;
+      return (tgId && TELEGRAM_NICK_MAP[tgId]) ? TELEGRAM_NICK_MAP[tgId] : DEFAULT_NICK;
     }
 
     function getPlayerRecord(nick) {
@@ -391,33 +278,25 @@
       document.getElementById('modal-body').innerHTML = html;
       document.getElementById('modal-bg').classList.add('open');
     }
+    function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
 
-    function closeModal() {
-      document.getElementById('modal-bg').classList.remove('open');
+    function setError(message) {
+      const banner = document.getElementById('error-banner');
+      document.getElementById('error-text').textContent = message;
+      banner.classList.toggle('visible', Boolean(message));
     }
 
-    async function loadData() {
-      try {
-        const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        DB = await res.json();
-      } catch (e) {
-        DB = buildFallbackData();
-      }
-
+    function applyData(data, sourceLabel) {
+      DB = data;
       const nick = resolveCurrentNick();
       const player = getPlayerRecord(nick);
-      const displayNick = player?.nickname || nick;
-      document.getElementById('user-badge').textContent = displayNick;
+      document.getElementById('user-badge').textContent = player?.nickname || nick;
 
       const meta = DB.meta || {};
       document.getElementById('app-title').textContent = meta.season ? `Сезон ${meta.season}` : 'Сезон';
-      document.getElementById('app-meta').textContent = meta.exported_at ? `Обновлено: ${meta.exported_at}` : 'Данные загружены';
+      document.getElementById('app-meta').textContent =
+        `${sourceLabel}${meta.exported_at ? ` · ${meta.exported_at}` : ''}`;
 
-      renderAll();
-    }
-
-    function renderAll() {
       renderProfile();
       renderChampionship();
       renderCup();
@@ -425,21 +304,35 @@
       renderTeam();
     }
 
+    async function loadData() {
+      setError('');
+      const url = `${DATA_URL}?t=${Date.now()}`;
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+        const text = await res.text();
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error(`Ошибка JSON (${parseErr.message}). Начало ответа: ${text.slice(0, 120)}`);
+        }
+        applyData(parsed, 'Источник: dashboard_data.json');
+      } catch (e) {
+        const resolvedUrl = new URL(DATA_URL, window.location.href).href;
+        setError(`Не удалось загрузить реальные данные (${resolvedUrl}): ${e.message}`);
+        document.getElementById('app-meta').textContent = 'Ошибка загрузки JSON';
+      }
+    }
+
     function extractPlayerSeries(player, keys) {
       if (!player) return [];
       for (const k of keys) {
         const v = player[k];
         if (Array.isArray(v)) {
-          return v.map((item, i) => {
-            if (typeof item === 'object' && item !== null) {
-              return {
-                label: item.tour ?? item.stage ?? item.cs_number ?? item.name ?? `#${i + 1}`,
-                value: toNum(item.value ?? item.score ?? item.cs ?? item.km ?? item.chest),
-                team: item.team || ''
-              };
-            }
-            return { label: `#${i + 1}`, value: toNum(item), team: '' };
-          });
+          return v.map((item, i) => (typeof item === 'object' && item !== null)
+            ? { label: item.tour ?? item.stage ?? item.cs_number ?? item.name ?? `#${i + 1}`, value: toNum(item.value ?? item.score ?? item.cs ?? item.km ?? item.chest), team: item.team || '' }
+            : { label: `#${i + 1}`, value: toNum(item), team: '' });
         }
       }
       return [];
@@ -447,12 +340,10 @@
 
     function renderProfile() {
       const el = document.getElementById('tab-profile');
+      if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
       const nick = resolveCurrentNick();
       const player = getPlayerRecord(nick);
-      if (!player) {
-        el.innerHTML = `<div class="card empty">Игрок "${esc(nick)}" не найден в JSON</div>`;
-        return;
-      }
+      if (!player) { el.innerHTML = `<div class="card empty">Игрок "${esc(nick)}" не найден в JSON</div>`; return; }
 
       const pNick = player.nickname || nick;
       const pTeam = player.current_team || player.team || '—';
@@ -462,7 +353,7 @@
       const avgCs = toNum(player.avg_cs) ?? avg(csSeries.map(x => x.value));
       const avgChest = toNum(player.avg_km ?? player.avg_chest) ?? avg(kmSeries.map(x => x.value));
 
-      const lbInfo = findPlayerInLeaderboards(pNick, pTeam);
+      const lbInfo = findPlayerInLeaderboards(pNick);
       const champInfo = findPlayerInChampionship(pNick);
       const cupGames = extractPlayerCupGames(pNick);
 
@@ -476,51 +367,30 @@
             <span class="mini-pill">TG ID привязка</span>
           </div>
         </div>
-
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-label">Средний КС</div><div class="kpi-val">${avgCs === null ? '—' : avgCs.toFixed(1)}</div></div>
           <div class="kpi"><div class="kpi-label">Средний сундук</div><div class="kpi-val">${avgChest === null ? '—' : avgChest.toFixed(1)}</div></div>
           <div class="kpi"><div class="kpi-label">Лидерборд (место / очки)</div><div class="kpi-val">${lbInfo.rank} / ${lbInfo.points}</div></div>
           <div class="kpi"><div class="kpi-label">Чемпионат (место / очки)</div><div class="kpi-val">${champInfo.rank} / ${champInfo.points}</div></div>
         </div>
-
         <div class="card">
           <div class="card-title">Все результаты КС</div>
-          <div class="pill-list">
-            ${csSeries.length ? csSeries.map(x => `<span class="mini-pill">${esc(x.label)}: <strong>${numStr(x.value)}</strong></span>`).join('') : '<span class="brand-sub">Нет данных</span>'}
-          </div>
+          <div class="pill-list">${csSeries.length ? csSeries.map(x => `<span class="mini-pill">${esc(x.label)}: <strong>${numStr(x.value)}</strong></span>`).join('') : '<span class="brand-sub">Нет данных</span>'}</div>
         </div>
-
         <div class="card">
           <div class="card-title">Все сундуки</div>
-          <div class="pill-list">
-            ${kmSeries.length ? kmSeries.map(x => `<span class="mini-pill">${esc(x.label)}: <strong>${numStr(x.value)}</strong></span>`).join('') : '<span class="brand-sub">Нет данных</span>'}
-          </div>
+          <div class="pill-list">${kmSeries.length ? kmSeries.map(x => `<span class="mini-pill">${esc(x.label)}: <strong>${numStr(x.value)}</strong></span>`).join('') : '<span class="brand-sub">Нет данных</span>'}</div>
         </div>
-
         <div class="card">
           <div class="card-title">Все игры в кубке по порядку</div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>#</th><th>Турнир</th><th>Раунд</th><th>Соперник</th><th class="num">Счёт</th></tr></thead>
-              <tbody>
-                ${cupGames.length ? cupGames.map((g, i) => `
-                  <tr>
-                    <td>${i + 1}</td>
-                    <td>${esc(g.tournament)}</td>
-                    <td>${esc(g.round)}</td>
-                    <td>${esc(g.opponent)}</td>
-                    <td class="num">${esc(g.score)}</td>
-                  </tr>
-                `).join('') : '<tr><td colspan="5" class="center">Нет игр в кубке</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>Турнир</th><th>Раунд</th><th>Соперник</th><th class="num">Счёт</th></tr></thead>
+            <tbody>${cupGames.length ? cupGames.map((g, i) => `<tr><td>${i + 1}</td><td>${esc(g.tournament)}</td><td>${esc(g.round)}</td><td>${esc(g.opponent)}</td><td class="num">${esc(g.score)}</td></tr>`).join('') : '<tr><td colspan="5" class="center">Нет игр в кубке</td></tr>'}</tbody>
+          </table></div>
+        </div>`;
     }
 
-    function findPlayerInLeaderboards(nick, team) {
+    function findPlayerInLeaderboards(nick) {
       const lbs = DB?.leaderboards;
       if (!lbs) return { rank: '—', points: '—' };
       const pools = Array.isArray(lbs) ? lbs : Object.values(lbs).flat();
@@ -529,13 +399,17 @@
         const idx = pool.findIndex(row => (row.nickname || row.player || row.name) === nick);
         if (idx !== -1) {
           const row = pool[idx];
-          return {
-            rank: row.rank ?? row.place ?? (idx + 1),
-            points: row.points ?? row.score ?? row.total ?? '—'
-          };
+          return { rank: row.rank ?? row.place ?? (idx + 1), points: row.points ?? row.score ?? row.total ?? '—' };
         }
       }
       return { rank: '—', points: '—' };
+    }
+
+    function getChampionshipRows() {
+      const c = DB?.championship;
+      if (!c) return [];
+      if (Array.isArray(c)) return c;
+      return c.standings || c.table || c.rows || [];
     }
 
     function findPlayerInChampionship(nick) {
@@ -543,31 +417,15 @@
       const idx = rows.findIndex(r => (r.nickname || r.player || r.name) === nick);
       if (idx === -1) return { rank: '—', points: '—' };
       const r = rows[idx];
-      return {
-        rank: r.rank ?? r.place ?? (idx + 1),
-        points: r.points ?? r.total_cs ?? r.total ?? '—'
-      };
-    }
-
-    function getChampionshipRows() {
-      const c = DB?.championship;
-      if (!c) return [];
-      if (Array.isArray(c)) return c;
-      if (Array.isArray(c.standings)) return c.standings;
-      if (Array.isArray(c.table)) return c.table;
-      if (Array.isArray(c.rows)) return c.rows;
-      return [];
+      return { rank: r.rank ?? r.place ?? (idx + 1), points: r.points ?? r.total_cs ?? r.total ?? '—' };
     }
 
     function renderChampionship() {
       const el = document.getElementById('tab-championship');
+      if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
       const rows = getChampionshipRows();
       const myNick = resolveCurrentNick();
-
-      if (!rows.length) {
-        el.innerHTML = `<div class="card empty">В JSON отсутствует раздел "championship"</div>`;
-        return;
-      }
+      if (!rows.length) { el.innerHTML = `<div class="card empty">В JSON отсутствует раздел "championship"</div>`; return; }
 
       const allKeys = [];
       rows.forEach(r => Object.keys(r).forEach(k => { if (!allKeys.includes(k)) allKeys.push(k); }));
@@ -577,89 +435,47 @@
       el.innerHTML = `
         <div class="card">
           <div class="card-title">Таблица чемпионата</div>
-          <div class="brand-sub" style="margin-bottom:8px;">Нажмите на конкретное место/КС игрока, чтобы открыть рейтинг игроков по этому КС с подсветкой</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  ${baseKeys.map((k, i) => `<th class="${i === 0 ? 'sticky-col' : ''}">${esc(k)}</th>`).join('')}
-                  ${csKeys.map(k => `<th class="num">${esc(k)}</th>`).join('')}
-                </tr>
-              </thead>
-              <tbody>
-                ${rows.map((r, rIdx) => {
-                  const nick = r.nickname || r.player || r.name || '';
-                  const isMe = nick === myNick;
-                  return `
-                    <tr class="${isMe ? 'row-highlight' : ''}">
-                      ${baseKeys.map((k, i) => `
-                        <td class="${i === 0 ? 'sticky-col' : ''} clickable" data-champ-nick="${esc(nick)}" data-champ-key="${esc(k)}">${esc(numStr(r[k]))}</td>
-                      `).join('')}
-                      ${csKeys.map(k => `
-                        <td class="num clickable" data-champ-nick="${esc(nick)}" data-champ-key="${esc(k)}">${esc(numStr(r[k]))}</td>
-                      `).join('')}
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
+          <div class="table-wrap"><table>
+            <thead><tr>
+              ${baseKeys.map((k, i) => `<th class="${i === 0 ? 'sticky-col' : ''}">${esc(k)}</th>`).join('')}
+              ${csKeys.map(k => `<th class="num">${esc(k)}</th>`).join('')}
+            </tr></thead>
+            <tbody>${rows.map(r => {
+              const nick = r.nickname || r.player || r.name || '';
+              return `<tr class="${nick === myNick ? 'row-highlight' : ''}">
+                ${baseKeys.map((k, i) => `<td class="${i === 0 ? 'sticky-col' : ''} clickable" data-champ-nick="${esc(nick)}" data-champ-key="${esc(k)}">${esc(numStr(r[k]))}</td>`).join('')}
+                ${csKeys.map(k => `<td class="num clickable" data-champ-nick="${esc(nick)}" data-champ-key="${esc(k)}">${esc(numStr(r[k]))}</td>`).join('')}
+              </tr>`;
+            }).join('')}</tbody>
+          </table></div>
+        </div>`;
 
       el.querySelectorAll('[data-champ-key]').forEach(td => {
-        td.onclick = () => {
-          const key = td.dataset.champKey;
-          const focusNick = td.dataset.champNick;
-          openChampionshipRankingModal(key, focusNick, rows, csKeys);
-        };
+        td.onclick = () => openChampionshipRankingModal(td.dataset.champKey, td.dataset.champNick, rows, csKeys);
       });
     }
 
     function openChampionshipRankingModal(key, focusNick, rows, csKeys) {
       const sortKey = csKeys.includes(key) ? key : (csKeys[csKeys.length - 1] || key);
       const ranked = [...rows]
-        .map(r => ({
-          nick: r.nickname || r.player || r.name || '—',
-          team: r.team || r.current_team || '',
-          val: toNum(r[sortKey])
-        }))
+        .map(r => ({ nick: r.nickname || r.player || r.name || '—', team: r.team || r.current_team || '', val: toNum(r[sortKey]) }))
         .sort((a, b) => (b.val ?? -Infinity) - (a.val ?? -Infinity));
 
-      const html = `
-        <div class="brand-sub" style="margin-bottom:8px;">Сортировка по: <strong>${esc(sortKey)}</strong></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Игрок</th><th>Команда</th><th class="num">${esc(sortKey)}</th></tr></thead>
-            <tbody>
-              ${ranked.map((item, idx) => `
-                <tr class="${item.nick === focusNick ? 'row-highlight' : ''}">
-                  <td>${idx + 1}</td>
-                  <td>${esc(item.nick)}</td>
-                  <td>${esc(item.team)}</td>
-                  <td class="num">${numStr(item.val)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
-      openModal(`Рейтинг по ${sortKey}`, html);
+      openModal(`Рейтинг по ${sortKey}`, `<div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>Игрок</th><th>Команда</th><th class="num">${esc(sortKey)}</th></tr></thead>
+        <tbody>${ranked.map((item, idx) => `<tr class="${item.nick === focusNick ? 'row-highlight' : ''}"><td>${idx + 1}</td><td>${esc(item.nick)}</td><td>${esc(item.team)}</td><td class="num">${numStr(item.val)}</td></tr>`).join('')}</tbody>
+      </table></div>`);
     }
 
     function getCupSource() {
-      if (cupMode === 'reserve') {
-        return DB?.reserve_cup || DB?.cup_reserve || DB?.double_cup || DB?.cup_double || {};
-      }
-      return DB?.cup || DB?.main_cup || {};
+      return cupMode === 'reserve'
+        ? (DB?.reserve_cup || DB?.cup_reserve || DB?.double_cup || DB?.cup_double || {})
+        : (DB?.cup || DB?.main_cup || {});
     }
 
     function extractPlayerCupGames(nick) {
       const out = [];
-      const sources = [
-        ['Кубок', DB?.cup || DB?.main_cup],
-        ['Кубок дубля', DB?.reserve_cup || DB?.cup_reserve || DB?.double_cup || DB?.cup_double]
-      ];
+      const sources = [['Кубок', DB?.cup || DB?.main_cup], ['Кубок дубля', DB?.reserve_cup || DB?.cup_reserve || DB?.double_cup || DB?.cup_double]];
       for (const [tName, src] of sources) {
         const rounds = Array.isArray(src?.rounds) ? src.rounds : (Array.isArray(src) ? src : []);
         rounds.forEach((rnd, rIdx) => {
@@ -668,12 +484,7 @@
             const p1 = m.player1 || m.home || m.team1 || '';
             const p2 = m.player2 || m.away || m.team2 || '';
             if (p1 === nick || p2 === nick) {
-              out.push({
-                tournament: tName,
-                round: rnd.name || rnd.round || `Раунд ${rIdx + 1}`,
-                opponent: p1 === nick ? p2 : p1,
-                score: m.score ?? `${numStr(m.score1)} : ${numStr(m.score2)}`
-              });
+              out.push({ tournament: tName, round: rnd.name || rnd.round || `Раунд ${rIdx + 1}`, opponent: p1 === nick ? p2 : p1, score: m.score ?? `${numStr(m.score1)} : ${numStr(m.score2)}` });
             }
           });
         });
@@ -683,120 +494,57 @@
 
     function renderCup() {
       const el = document.getElementById('tab-cup');
+      if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
       const src = getCupSource();
       const rounds = Array.isArray(src?.rounds) ? src.rounds : (Array.isArray(src) ? src : []);
       const myNick = resolveCurrentNick();
-
-      if (!rounds.length) {
-        el.innerHTML = `<div class="card empty">Нет данных для "${cupMode === 'reserve' ? 'Кубок дубля' : 'Кубок'}"</div>`;
-        return;
-      }
+      if (!rounds.length) { el.innerHTML = `<div class="card empty">Нет данных для кубка</div>`; return; }
 
       if (!selectedCupRound || !rounds.some(r => (r.name || r.round) === selectedCupRound)) {
         let lastFilled = rounds[rounds.length - 1];
         for (let i = rounds.length - 1; i >= 0; i--) {
           const matches = rounds[i].matches || rounds[i].games || [];
-          const hasPlayerResult = matches.some(m => {
-            const involved = (m.player1 === myNick || m.player2 === myNick || m.home === myNick || m.away === myNick);
-            const hasScore = m.score !== undefined || m.score1 !== undefined || Array.isArray(m.legs);
-            return involved && hasScore;
-          });
-          if (hasPlayerResult) { lastFilled = rounds[i]; break; }
+          if (matches.some(m => (m.player1 === myNick || m.player2 === myNick || m.home === myNick || m.away === myNick) && (m.score !== undefined || m.score1 !== undefined || Array.isArray(m.legs)))) {
+            lastFilled = rounds[i]; break;
+          }
         }
         selectedCupRound = lastFilled.name || lastFilled.round || `Раунд ${rounds.length}`;
       }
 
       const currentRound = rounds.find(r => (r.name || r.round) === selectedCupRound) || rounds[0];
       const matches = Array.isArray(currentRound.matches) ? currentRound.matches : (Array.isArray(currentRound.games) ? currentRound.games : []);
-      const isTwoLegs = Boolean(currentRound.two_legs || matches.some(m => Array.isArray(m.legs) && m.legs.length >= 2 || m.leg1 !== undefined || m.leg2 !== undefined));
+      const isTwoLegs = Boolean(currentRound.two_legs || matches.some(m => (Array.isArray(m.legs) && m.legs.length >= 2) || m.leg1 !== undefined || m.leg2 !== undefined));
 
       el.innerHTML = `
-        <div class="chips">
-          ${rounds.map((r, i) => {
-            const rName = r.name || r.round || `Раунд ${i + 1}`;
-            return `<button class="chip ${rName === selectedCupRound ? 'active' : ''}" data-round="${esc(rName)}">${esc(rName)}</button>`;
-          }).join('')}
-        </div>
-
+        <div class="chips">${rounds.map((r, i) => {
+          const rName = r.name || r.round || `Раунд ${i + 1}`;
+          return `<button class="chip ${rName === selectedCupRound ? 'active' : ''}" data-round="${esc(rName)}">${esc(rName)}</button>`;
+        }).join('')}</div>
         <div class="card">
-          <div class="card-title">${esc(selectedCupRound)} · ${isTwoLegs ? '2 игры (дома/в гостях)' : '1 игра'}</div>
-          <div class="table-wrap">
-            <table>
-              ${isTwoLegs ? `
-                <thead>
-                  <tr>
-                    <th>Пара</th>
-                    <th class="num">Игра 1</th>
-                    <th class="num">Игра 2</th>
-                    <th class="num">Итого</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${matches.map(m => {
-                    const a = m.player1 || m.home || m.team1 || '—';
-                    const b = m.player2 || m.away || m.team2 || '—';
-                    const l1 = m.leg1 ?? m.legs?.[0] ?? '—';
-                    const l2 = m.leg2 ?? m.legs?.[1] ?? '—';
-                    const total = m.total ?? m.score ?? '—';
-                    return `
-                      <tr>
-                        <td><strong>${esc(a)}</strong> vs <strong>${esc(b)}</strong></td>
-                        <td class="num">${esc(numStr(l1))}</td>
-                        <td class="num">${esc(numStr(l2))}</td>
-                        <td class="num"><strong>${esc(numStr(total))}</strong></td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              ` : `
-                <thead>
-                  <tr>
-                    <th>Участник 1</th>
-                    <th class="center">Счёт</th>
-                    <th>Участник 2</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${matches.map(m => {
-                    const a = m.player1 || m.home || m.team1 || '—';
-                    const b = m.player2 || m.away || m.team2 || '—';
-                    const score = m.score ?? (m.score1 !== undefined ? `${m.score1} : ${m.score2}` : 'vs');
-                    return `
-                      <tr>
-                        <td><strong>${esc(a)}</strong></td>
-                        <td class="center"><strong>${esc(numStr(score))}</strong></td>
-                        <td><strong>${esc(b)}</strong></td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              `}
-            </table>
-          </div>
-        </div>
-      `;
+          <div class="card-title">${esc(selectedCupRound)} · ${isTwoLegs ? '2 игры' : '1 игра'}</div>
+          <div class="table-wrap"><table>
+            ${isTwoLegs ? `
+              <thead><tr><th>Пара</th><th class="num">Игра 1</th><th class="num">Игра 2</th><th class="num">Итого</th></tr></thead>
+              <tbody>${matches.map(m => `<tr><td><strong>${esc(m.player1 || m.home || '—')}</strong> vs <strong>${esc(m.player2 || m.away || '—')}</strong></td><td class="num">${esc(numStr(m.leg1 ?? m.legs?.[0]))}</td><td class="num">${esc(numStr(m.leg2 ?? m.legs?.[1]))}</td><td class="num"><strong>${esc(numStr(m.total ?? m.score))}</strong></td></tr>`).join('')}</tbody>
+            ` : `
+              <thead><tr><th>Участник 1</th><th class="center">Счёт</th><th>Участник 2</th></tr></thead>
+              <tbody>${matches.map(m => `<tr><td><strong>${esc(m.player1 || m.home || '—')}</strong></td><td class="center"><strong>${esc(numStr(m.score ?? (m.score1 !== undefined ? `${m.score1} : ${m.score2}` : 'vs')))}</strong></td><td><strong>${esc(m.player2 || m.away || '—')}</strong></td></tr>`).join('')}</tbody>
+            `}
+          </table></div>
+        </div>`;
 
-      el.querySelectorAll('[data-round]').forEach(btn => {
-        btn.onclick = () => {
-          selectedCupRound = btn.dataset.round;
-          renderCup();
-        };
-      });
+      el.querySelectorAll('[data-round]').forEach(btn => { btn.onclick = () => { selectedCupRound = btn.dataset.round; renderCup(); }; });
     }
 
     function renderLeaderboards() {
       const el = document.getElementById('tab-leaderboards');
+      if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
       const lbs = DB?.leaderboards;
-      if (!lbs || typeof lbs !== 'object') {
-        el.innerHTML = `<div class="card empty">В JSON отсутствует раздел "leaderboards"</div>`;
-        return;
-      }
+      if (!lbs || typeof lbs !== 'object') { el.innerHTML = `<div class="card empty">В JSON отсутствует раздел "leaderboards"</div>`; return; }
 
       const teams = Object.keys(lbs).slice(0, 4);
       const nick = resolveCurrentNick();
-      const player = getPlayerRecord(nick);
-      const pTeam = player?.current_team || player?.team;
-
+      const pTeam = getPlayerRecord(nick)?.current_team || getPlayerRecord(nick)?.team;
       if (!selectedLbTeam || !teams.includes(selectedLbTeam)) {
         selectedLbTeam = teams.find(t => t.toLowerCase().includes(String(pTeam || '').toLowerCase())) || teams[0];
       }
@@ -806,137 +554,60 @@
       rows.forEach(r => Object.keys(r).forEach(k => { if (!cols.includes(k)) cols.push(k); }));
 
       el.innerHTML = `
-        <div class="chips">
-          ${teams.map(t => `<button class="chip ${t === selectedLbTeam ? 'active' : ''}" data-lb="${esc(t)}">${esc(t)}</button>`).join('')}
-        </div>
+        <div class="chips">${teams.map(t => `<button class="chip ${t === selectedLbTeam ? 'active' : ''}" data-lb="${esc(t)}">${esc(t)}</button>`).join('')}</div>
         <div class="card">
           <div class="card-title">Лидерборд · ${esc(selectedLbTeam)}</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>${cols.map((c, i) => `<th class="${i === 0 ? 'sticky-col' : ''}">${esc(c)}</th>`).join('')}</tr>
-              </thead>
-              <tbody>
-                ${rows.map(r => {
-                  const isMe = (r.nickname || r.player || r.name) === nick;
-                  return `
-                    <tr class="${isMe ? 'row-highlight' : ''}">
-                      ${cols.map((c, i) => `<td class="${i === 0 ? 'sticky-col' : ''}">${esc(numStr(r[c]))}</td>`).join('')}
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
+          <div class="table-wrap"><table>
+            <thead><tr>${cols.map((c, i) => `<th class="${i === 0 ? 'sticky-col' : ''}">${esc(c)}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map(r => `<tr class="${(r.nickname || r.player || r.name) === nick ? 'row-highlight' : ''}">${cols.map((c, i) => `<td class="${i === 0 ? 'sticky-col' : ''}">${esc(numStr(r[c]))}</td>`).join('')}</tr>`).join('')}</tbody>
+          </table></div>
+        </div>`;
 
-      el.querySelectorAll('[data-lb]').forEach(btn => {
-        btn.onclick = () => {
-          selectedLbTeam = btn.dataset.lb;
-          renderLeaderboards();
-        };
-      });
+      el.querySelectorAll('[data-lb]').forEach(btn => { btn.onclick = () => { selectedLbTeam = btn.dataset.lb; renderLeaderboards(); }; });
     }
 
     function renderTeam() {
       const el = document.getElementById('tab-team');
+      if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
       const csResults = Array.isArray(DB?.team_cs_results) ? DB.team_cs_results : [];
       const chests = Array.isArray(DB?.team_chests) ? DB.team_chests : [];
-
-      const teamSet = new Set([
-        ...csResults.map(r => r.team).filter(Boolean),
-        ...chests.map(c => c.team).filter(Boolean)
-      ]);
-      const teams = [...teamSet].slice(0, 4);
-
-      if (!teams.length) {
-        el.innerHTML = `<div class="card empty">Нет данных по командам</div>`;
-        return;
-      }
+      const teams = [...new Set([...csResults.map(r => r.team), ...chests.map(c => c.team)].filter(Boolean))].slice(0, 4);
+      if (!teams.length) { el.innerHTML = `<div class="card empty">Нет данных по командам</div>`; return; }
 
       const tourNumbers = [...new Set(csResults.map(r => r.cs_number).filter(v => v !== undefined))].sort((a, b) => a - b);
       const chestNumbers = [...new Set(chests.map(c => c.chest_number ?? c.tour ?? c.number).filter(v => v !== undefined))].sort((a, b) => a - b);
 
       const teamStats = teams.map(team => {
         const tCs = csResults.filter(r => r.team === team);
-        const scores = tCs.map(r => toNum(r.our_score)).filter(v => v !== null);
-        const avgCs = avg(scores);
-        const byTour = {};
-        tCs.forEach(r => { byTour[r.cs_number] = r; });
-
-        const tCh = chests.filter(c => c.team === team);
-        const byChest = {};
-        tCh.forEach(c => { byChest[c.chest_number ?? c.tour ?? c.number] = c; });
-
-        return { team, avgCs, byTour, byChest };
+        const byTour = Object.fromEntries(tCs.map(r => [r.cs_number, r]));
+        const byChest = Object.fromEntries(chests.filter(c => c.team === team).map(c => [c.chest_number ?? c.tour ?? c.number, c]));
+        return { team, avgCs: avg(tCs.map(r => r.our_score)), byTour, byChest };
       }).sort((a, b) => (b.avgCs ?? -Infinity) - (a.avgCs ?? -Infinity));
-
-      const rankedTeams = teamStats.map(x => x.team);
 
       el.innerHTML = `
         <div class="card">
-          <div class="card-title">Команды · КС (сверху вниз, от лучшей к худшей)</div>
-          <div class="brand-sub" style="margin-bottom:8px;">Нажмите на результат КС, чтобы увидеть рейтинг игроков команды от лучшего к худшему</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th class="sticky-col">Тур</th>
-                  ${rankedTeams.map(t => `<th class="num">${esc(t)}</th>`).join('')}
-                </tr>
-              </thead>
-              <tbody>
-                <tr class="row-highlight">
-                  <td class="sticky-col">Средний КС</td>
-                  ${teamStats.map(x => `<td class="num">${x.avgCs === null ? '—' : x.avgCs.toFixed(1)}</td>`).join('')}
-                </tr>
-                ${tourNumbers.map(tour => `
-                  <tr>
-                    <td class="sticky-col">#${esc(tour)}</td>
-                    ${teamStats.map(x => {
-                      const rec = x.byTour[tour];
-                      const val = toNum(rec?.our_score);
-                      const cls = csColorClass(val);
-                      return `
-                        <td class="num clickable ${cls}" data-team="${esc(x.team)}" data-tour="${esc(tour)}">
-                          ${val === null ? '—' : val}
-                        </td>
-                      `;
-                    }).join('')}
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
+          <div class="card-title">Команды · КС</div>
+          <div class="table-wrap"><table>
+            <thead><tr><th class="sticky-col">Тур</th>${teamStats.map(x => `<th class="num">${esc(x.team)}</th>`).join('')}</tr></thead>
+            <tbody>
+              <tr class="row-highlight"><td class="sticky-col">Средний КС</td>${teamStats.map(x => `<td class="num">${x.avgCs === null ? '—' : x.avgCs.toFixed(1)}</td>`).join('')}</tr>
+              ${tourNumbers.map(tour => `<tr><td class="sticky-col">#${esc(tour)}</td>${teamStats.map(x => {
+                const val = toNum(x.byTour[tour]?.our_score);
+                return `<td class="num clickable ${csColorClass(val)}" data-team="${esc(x.team)}" data-tour="${esc(tour)}">${val === null ? '—' : val}</td>`;
+              }).join('')}</tr>`).join('')}
+            </tbody>
+          </table></div>
         </div>
-
         <div class="card">
-          <div class="card-title">Команды · Сундуки (сверху вниз)</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th class="sticky-col">Сундук</th>
-                  ${rankedTeams.map(t => `<th class="num">${esc(t)}</th>`).join('')}
-                </tr>
-              </thead>
-              <tbody>
-                ${chestNumbers.map(num => `
-                  <tr>
-                    <td class="sticky-col">#${esc(num)}</td>
-                    ${teamStats.map(x => {
-                      const rec = x.byChest[num];
-                      const val = toNum(rec?.chest_value ?? rec?.value);
-                      return `<td class="num">${val === null ? '—' : val}</td>`;
-                    }).join('')}
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
+          <div class="card-title">Команды · Сундуки</div>
+          <div class="table-wrap"><table>
+            <thead><tr><th class="sticky-col">Сундук</th>${teamStats.map(x => `<th class="num">${esc(x.team)}</th>`).join('')}</tr></thead>
+            <tbody>${chestNumbers.map(num => `<tr><td class="sticky-col">#${esc(num)}</td>${teamStats.map(x => {
+              const val = toNum(x.byChest[num]?.chest_value ?? x.byChest[num]?.value);
+              return `<td class="num">${val === null ? '—' : val}</td>`;
+            }).join('')}</tr>`).join('')}</tbody>
+          </table></div>
+        </div>`;
 
       el.querySelectorAll('[data-team][data-tour]').forEach(td => {
         td.onclick = () => openTeamTourPlayersModal(td.dataset.team, td.dataset.tour);
@@ -946,38 +617,18 @@
     function openTeamTourPlayersModal(team, tour) {
       const players = Array.isArray(DB?.players) ? DB.players : [];
       const tourNum = toNum(tour);
-      const list = players
-        .filter(p => (p.current_team || p.team) === team)
-        .map(p => {
-          const series = extractPlayerSeries(p, ['combined_cs', 'cs_results', 'cs_history', 'cs']);
-          const item = series.find(x => String(x.label) === String(tour) || toNum(x.label) === tourNum);
-          return {
-            nick: p.nickname || p.name || '—',
-            val: item ? item.value : toNum(p.avg_cs)
-          };
-        })
-        .sort((a, b) => (b.val ?? -Infinity) - (a.val ?? -Infinity));
+      const list = players.filter(p => (p.current_team || p.team) === team).map(p => {
+        const item = extractPlayerSeries(p, ['combined_cs', 'cs_results', 'cs_history', 'cs']).find(x => String(x.label) === String(tour) || toNum(x.label) === tourNum);
+        return { nick: p.nickname || p.name || '—', val: item ? item.value : toNum(p.avg_cs) };
+      }).sort((a, b) => (b.val ?? -Infinity) - (a.val ?? -Infinity));
 
-      openModal(`${team} · КС #${tour}`, `
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Игрок</th><th class="num">КС</th></tr></thead>
-            <tbody>
-              ${list.map((p, i) => `
-                <tr>
-                  <td>${i + 1}</td>
-                  <td>${esc(p.nick)}</td>
-                  <td class="num">${numStr(p.val)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `);
+      openModal(`${team} · КС #${tour}`, `<div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>Игрок</th><th class="num">КС</th></tr></thead>
+        <tbody>${list.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.nick)}</td><td class="num">${numStr(p.val)}</td></tr>`).join('')}</tbody>
+      </table></div>`);
     }
 
     function switchTab(tab) {
-      activeTab = tab;
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(`tab-${tab}`).classList.add('active');
@@ -985,77 +636,31 @@
       document.getElementById('cup-mode-switch').classList.toggle('visible', tab === 'cup');
     }
 
-    function buildFallbackData() {
+    function buildDemoData() {
       return {
         meta: { season: '4 (demo)', exported_at: '2026-12-19' },
-        players: [
-          {
-            nickname: 'Markisь',
-            current_team: 'Alpha',
-            avg_cs: 3820,
-            avg_km: 1450,
-            combined_cs: [{ tour: 1, value: 3650 }, { tour: 2, value: 4120 }, { tour: 3, value: 3690 }],
-            combined_km: [{ tour: 1, value: 1300 }, { tour: 2, value: 1600 }]
-          },
-          { nickname: 'Vortex', current_team: 'Alpha', avg_cs: 3510, avg_km: 1200, combined_cs: [{ tour: 1, value: 3400 }, { tour: 2, value: 3620 }] },
-          { nickname: 'Kite', current_team: 'Beta', avg_cs: 3290, avg_km: 1100, combined_cs: [{ tour: 1, value: 3100 }, { tour: 2, value: 3480 }] }
-        ],
-        championship: [
-          { rank: 1, nickname: 'Markisь', team: 'Alpha', points: 11460, cs_1: 3650, cs_2: 4120, cs_3: 3690 },
-          { rank: 2, nickname: 'Vortex', team: 'Alpha', points: 7020, cs_1: 3400, cs_2: 3620, cs_3: 3150 },
-          { rank: 3, nickname: 'Kite', team: 'Beta', points: 6580, cs_1: 3100, cs_2: 3480, cs_3: 2890 }
-        ],
-        cup: {
-          rounds: [
-            { name: '1/4 финала', two_legs: true, matches: [{ player1: 'Markisь', player2: 'Kite', leg1: 3650, leg2: 4120, total: 7770 }] },
-            { name: 'Финал', two_legs: false, matches: [{ player1: 'Markisь', player2: 'Vortex', score: '3690 : 3150' }] }
-          ]
-        },
-        reserve_cup: {
-          rounds: [
-            { name: 'Полуфинал', two_legs: false, matches: [{ player1: 'Vortex', player2: 'Kite', score: '3620 : 3480' }] }
-          ]
-        },
-        leaderboards: {
-          Alpha: [{ place: 1, nickname: 'Markisь', points: 11460 }, { place: 2, nickname: 'Vortex', points: 7020 }],
-          Beta: [{ place: 1, nickname: 'Kite', points: 6580 }],
-          Gamma: [],
-          Delta: []
-        },
-        team_cs_results: [
-          { team: 'Alpha', cs_number: 1, our_score: 3650 },
-          { team: 'Alpha', cs_number: 2, our_score: 4120 },
-          { team: 'Beta', cs_number: 1, our_score: 2890 },
-          { team: 'Beta', cs_number: 2, our_score: 3350 },
-          { team: 'Gamma', cs_number: 1, our_score: 3580 },
-          { team: 'Gamma', cs_number: 2, our_score: 3410 },
-          { team: 'Delta', cs_number: 1, our_score: 2710 },
-          { team: 'Delta', cs_number: 2, our_score: 3050 }
-        ],
-        team_chests: [
-          { team: 'Alpha', chest_number: 1, chest_value: 1450 },
-          { team: 'Beta', chest_number: 1, chest_value: 1120 },
-          { team: 'Gamma', chest_number: 1, chest_value: 1310 },
-          { team: 'Delta', chest_number: 1, chest_value: 980 }
-        ]
+        players: [{ nickname: 'Markisь', current_team: 'Alpha', avg_cs: 3820, avg_km: 1450, combined_cs: [{ tour: 1, value: 3650 }], combined_km: [{ tour: 1, value: 1450 }] }],
+        championship: [{ rank: 1, nickname: 'Markisь', team: 'Alpha', points: 3650, cs_1: 3650 }],
+        cup: { rounds: [{ name: 'Финал', matches: [{ player1: 'Markisь', player2: 'Demo', score: '3650 : 3200' }] }] },
+        reserve_cup: { rounds: [] },
+        leaderboards: { Alpha: [{ place: 1, nickname: 'Markisь', points: 3650 }] },
+        team_cs_results: [{ team: 'Alpha', cs_number: 1, our_score: 3650 }],
+        team_chests: [{ team: 'Alpha', chest_number: 1, chest_value: 1450 }]
       };
     }
 
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.onclick = () => switchTab(btn.dataset.tab);
-    });
+    document.querySelectorAll('.nav-btn').forEach(btn => { btn.onclick = () => switchTab(btn.dataset.tab); });
     document.querySelectorAll('.cup-mode-btn').forEach(btn => {
       btn.onclick = () => {
-        cupMode = btn.dataset.cup;
-        selectedCupRound = null;
+        cupMode = btn.dataset.cup; selectedCupRound = null;
         document.querySelectorAll('.cup-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.cup === cupMode));
         renderCup();
       };
     });
+    document.getElementById('retry-btn').onclick = loadData;
+    document.getElementById('demo-btn').onclick = () => { setError(''); applyData(buildDemoData(), 'Демо-режим'); };
     document.getElementById('modal-close').onclick = closeModal;
-    document.getElementById('modal-bg').onclick = (e) => {
-      if (e.target.id === 'modal-bg') closeModal();
-    };
+    document.getElementById('modal-bg').onclick = (e) => { if (e.target.id === 'modal-bg') closeModal(); };
 
     loadData();
   </script>
