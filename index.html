@@ -189,7 +189,10 @@
     .legs-detail strong { color: var(--text); }
 
     /* Команды */
-    .teams-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .teams-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 780px) { .teams-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .team-results-col { display: flex; flex-direction: column; gap: 5px; }
+    .team-results-col .score-chip, .team-results-col .chest-chip { width: 100%; text-align: left; }
     .team-card { background: linear-gradient(180deg, rgba(17, 34, 77, 0.94), rgba(8, 17, 41, 0.96)); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
     .team-card-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid rgba(125, 168, 255, 0.14); }
     .team-avg { font-size: 13px; font-weight: 800; color: var(--accent-2); background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(96, 165, 250, 0.3); border-radius: 8px; padding: 3px 8px; font-variant-numeric: tabular-nums; }
@@ -280,17 +283,18 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.2';
+    const APP_VERSION = 'v3.3';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = 'Markisь';
 
     const TEAM_PALETTE = [
-      { bg: 'rgba(59, 130, 246, 0.24)', fg: '#bfdbfe', border: 'rgba(96, 165, 250, 0.45)' },
-      { bg: 'rgba(16, 185, 129, 0.24)', fg: '#a7f3d0', border: 'rgba(52, 211, 153, 0.45)' },
-      { bg: 'rgba(245, 158, 11, 0.24)', fg: '#fde68a', border: 'rgba(251, 191, 36, 0.45)' },
-      { bg: 'rgba(168, 85, 247, 0.24)', fg: '#e9d5ff', border: 'rgba(192, 132, 252, 0.45)' },
-      { bg: 'rgba(236, 72, 153, 0.24)', fg: '#fbcfe8', border: 'rgba(244, 114, 182, 0.45)' }
+      { bg: 'rgba(37, 99, 235, 0.34)', fg: '#dbeafe', border: 'rgba(96, 165, 250, 0.65)' },
+      { bg: 'rgba(16, 185, 129, 0.32)', fg: '#a7f3d0', border: 'rgba(52, 211, 153, 0.65)' },
+      { bg: 'rgba(245, 158, 11, 0.32)', fg: '#fde68a', border: 'rgba(251, 191, 36, 0.65)' },
+      { bg: 'rgba(168, 85, 247, 0.34)', fg: '#f3e8ff', border: 'rgba(192, 132, 252, 0.65)' },
+      { bg: 'rgba(236, 72, 153, 0.32)', fg: '#fbcfe8', border: 'rgba(244, 114, 182, 0.65)' },
+      { bg: 'rgba(6, 182, 212, 0.32)', fg: '#cffafe', border: 'rgba(34, 211, 238, 0.65)' }
     ];
     const teamColorMap = new Map();
 
@@ -336,6 +340,10 @@
       if (!teamName) return '';
       const st = getTeamStyle(teamName);
       return `<span class="team-badge" style="background:${st.bg};color:${st.fg};border-color:${st.border};">${esc(teamName)}</span>`;
+    }
+    function teamBgStyle(teamName) {
+      const st = getTeamStyle(teamName);
+      return `background:${st.bg};color:${st.fg};border-color:${st.border};`;
     }
 
     function formatCellValue(key, v) {
@@ -529,31 +537,32 @@
     function normalizeMatch(m, defaultBracket) {
       const p1 = m.player1 || m.home || m.team1 || m.p1 || m.left || '';
       const p2 = m.player2 || m.away || m.team2 || m.p2 || m.right || '';
-      const legs = Array.isArray(m.legs) ? m.legs : (Array.isArray(m.games) ? m.games : null);
+      const legs = Array.isArray(m.legs) ? m.legs : (Array.isArray(m.games) ? m.games : (Array.isArray(m.matches) ? m.matches : null));
 
-      let leg1_p1 = toNum(m.leg1_p1 ?? m.game1_p1 ?? m.g1_p1 ?? (legs?.[0]?.score1 ?? legs?.[0]?.p1 ?? legs?.[0]?.[0]));
-      let leg1_p2 = toNum(m.leg1_p2 ?? m.game1_p2 ?? m.g1_p2 ?? (legs?.[0]?.score2 ?? legs?.[0]?.p2 ?? legs?.[0]?.[1]));
-      let leg2_p1 = toNum(m.leg2_p1 ?? m.game2_p1 ?? m.g2_p1 ?? (legs?.[1]?.score1 ?? legs?.[1]?.p1 ?? legs?.[1]?.[0]));
-      let leg2_p2 = toNum(m.leg2_p2 ?? m.game2_p2 ?? m.g2_p2 ?? (legs?.[1]?.score2 ?? legs?.[1]?.p2 ?? legs?.[1]?.[1]));
+      const g1Obj = m.game1 || m.game_1 || m.leg_1 || legs?.[0] || null;
+      const g2Obj = m.game2 || m.game_2 || m.leg_2 || legs?.[1] || null;
 
-      if ((leg1_p1 === null || leg1_p2 === null) && typeof m.leg1 === 'string') {
-        const [a, b] = parseScorePair(m.leg1);
+      let leg1_p1 = toNum(m.leg1_p1 ?? m.leg1_score1 ?? m.game1_p1 ?? m.game1_score1 ?? m.g1_p1 ?? g1Obj?.score1 ?? g1Obj?.p1 ?? g1Obj?.[0]);
+      let leg1_p2 = toNum(m.leg1_p2 ?? m.leg1_score2 ?? m.game1_p2 ?? m.game1_score2 ?? m.g1_p2 ?? g1Obj?.score2 ?? g1Obj?.p2 ?? g1Obj?.[1]);
+      let leg2_p1 = toNum(m.leg2_p1 ?? m.leg2_score1 ?? m.game2_p1 ?? m.game2_score1 ?? m.g2_p1 ?? g2Obj?.score1 ?? g2Obj?.p1 ?? g2Obj?.[0]);
+      let leg2_p2 = toNum(m.leg2_p2 ?? m.leg2_score2 ?? m.game2_p2 ?? m.game2_score2 ?? m.g2_p2 ?? g2Obj?.score2 ?? g2Obj?.p2 ?? g2Obj?.[1]);
+
+      const leg1Raw = typeof m.leg1 === 'string' ? m.leg1 : (typeof g1Obj?.score === 'string' ? g1Obj.score : null);
+      const leg2Raw = typeof m.leg2 === 'string' ? m.leg2 : (typeof g2Obj?.score === 'string' ? g2Obj.score : null);
+      if ((leg1_p1 === null || leg1_p2 === null) && leg1Raw) {
+        const [a, b] = parseScorePair(leg1Raw);
         if (leg1_p1 === null) leg1_p1 = a;
         if (leg1_p2 === null) leg1_p2 = b;
       }
-      if ((leg2_p1 === null || leg2_p2 === null) && typeof m.leg2 === 'string') {
-        const [a, b] = parseScorePair(m.leg2);
+      if ((leg2_p1 === null || leg2_p2 === null) && leg2Raw) {
+        const [a, b] = parseScorePair(leg2Raw);
         if (leg2_p1 === null) leg2_p1 = a;
         if (leg2_p2 === null) leg2_p2 = b;
       }
 
-      const isTwoLegs = Boolean(
-        m.two_legs ||
-        (legs && legs.length >= 2) ||
-        leg1_p1 !== null || leg1_p2 !== null ||
-        leg2_p1 !== null || leg2_p2 !== null ||
-        m.leg1 !== undefined || m.leg2 !== undefined
-      );
+      const hasLeg1 = leg1_p1 !== null || leg1_p2 !== null;
+      const hasLeg2 = leg2_p1 !== null || leg2_p2 !== null;
+      const isTwoLegs = Boolean(m.two_legs || (legs && legs.length >= 2) || (hasLeg1 && hasLeg2) || hasLeg2);
 
       let total1 = toNum(m.total1 ?? m.p1_total ?? m.score1 ?? m.home_score);
       let total2 = toNum(m.total2 ?? m.p2_total ?? m.score2 ?? m.away_score);
@@ -711,6 +720,46 @@
       return map;
     }
 
+    function extractRowCsPlaces(row) {
+      const places = {};
+      for (let i = 1; i <= 15; i++) {
+        const directKeys = [`cs${i}`, `cs_${i}`, `cs-${i}`, `КС${i}`, `кс${i}`];
+        for (const dk of directKeys) {
+          if (row[dk] !== undefined && row[dk] !== null && row[dk] !== '') {
+            places[i] = toNum(row[dk]) ?? row[dk];
+            break;
+          }
+        }
+      }
+      const listKeys = ['cs_places', 'places', 'cs_list', 'cs_results', 'stages', 'results'];
+      for (const lk of listKeys) {
+        const raw = row[lk];
+        if (Array.isArray(raw)) {
+          raw.forEach((item, idx) => {
+            if (typeof item === 'object' && item !== null) {
+              const n = toNum(item.cs_number ?? item.cs ?? item.tour ?? item.stage ?? (idx + 1));
+              const p = item.place ?? item.rank ?? item.position ?? item.value;
+              if (n && places[n] === undefined && p !== undefined) places[n] = p;
+            } else if (places[idx + 1] === undefined) {
+              places[idx + 1] = item;
+            }
+          });
+        } else if (typeof raw === 'string' && raw.includes(',')) {
+          raw.split(',').forEach((part, idx) => {
+            const trimmed = part.trim();
+            const kv = trimmed.match(/^(?:кс|cs)?\s*(\d+)\s*[:=\-]\s*(.+)$/i);
+            if (kv) {
+              const n = Number(kv[1]);
+              if (places[n] === undefined) places[n] = kv[2].trim();
+            } else if (places[idx + 1] === undefined && trimmed !== '') {
+              places[idx + 1] = trimmed;
+            }
+          });
+        }
+      }
+      return places;
+    }
+
     function renderChampionship() {
       const el = document.getElementById('tab-championship');
       if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
@@ -728,63 +777,41 @@
       const nickKey = keys.find(k => /^(nickname|player|name|nick)$/i.test(k)) || 'nickname';
       const pointsKey = keys.find(k => /^(points|total_points|total_cs|total|score|pts)$/i.test(k));
 
-      const csNums = [];
-      for (let i = 1; i <= 15; i++) csNums.push(i);
+      const csNums = Array.from({ length: 15 }, (_, i) => i + 1);
+      const hiddenListKeys = new Set(['cs_places', 'places', 'cs_list', 'cs_results', 'stages', 'results']);
+      const otherKeys = keys.filter(k =>
+        ![rankKey, teamKey, nickKey, pointsKey].includes(k) &&
+        !/^cs[_\-]?\d+$/i.test(k) &&
+        !hiddenListKeys.has(String(k).toLowerCase())
+      );
 
-      const csKeyMap = new Map();
-      keys.forEach(k => {
-        const m = k.match(/^cs[_\-]?(\d+)$/i);
-        if (m) csKeyMap.set(Number(m[1]), k);
-      });
-
-      const csCols = csNums.map(n => csKeyMap.get(n) || `__cs_${n}`);
-      const csSet = new Set(csCols);
-
-      const otherKeys = keys.filter(k => ![rankKey, teamKey, nickKey, pointsKey].includes(k) && !csKeyMap.size ? true : (![rankKey, teamKey, nickKey, pointsKey].includes(k) && !/^cs[_\-]?\d+$/i.test(k)));
-      const orderedCols = [
-        rankKey,
-        teamKey,
-        nickKey,
-        ...(pointsKey ? [pointsKey] : []),
-        ...csCols,
-        ...otherKeys
-      ];
+      const rowsWithCs = rows.map(r => ({ raw: r, csPlaces: extractRowCsPlaces(r) }));
 
       el.innerHTML = `
         <div class="card">
           <div class="card-title">Таблица чемпионата</div>
           <div class="table-wrap"><table>
             <thead><tr>
-              ${orderedCols.map(k => {
-                if (k === nickKey) return `<th class="sticky-nick">${esc(translateHeader(k))}</th>`;
-                if (k === rankKey) return `<th class="col-rank-narrow">М</th>`;
-                if (k === teamKey) return `<th class="col-team-narrow">${esc(translateHeader(k))}</th>`;
-                const m = String(k).match(/^(?:__cs_|cs[_\-]?)(\d+)$/i);
-                if (m) {
-                  const idx = Number(m[1]);
-                  const csName = csNamesMap.get(idx);
-                  return `<th class="center">${esc(csName ? `КС ${idx} · ${csName}` : `КС ${idx}`)}</th>`;
-                }
-                return `<th>${esc(translateHeader(k))}</th>`;
-              }).join('')}
+              <th class="col-rank-narrow">М</th>
+              <th class="col-team-narrow">Команда</th>
+              <th class="sticky-nick">Игрок</th>
+              ${pointsKey ? `<th>${esc(translateHeader(pointsKey))}</th>` : ''}
+              ${csNums.map(n => `<th class="center">КС${n}</th>`).join('')}
+              ${otherKeys.map(k => `<th>${esc(translateHeader(k))}</th>`).join('')}
             </tr></thead>
-            <tbody>${rows.map(r => {
+            <tbody>${rowsWithCs.map(({ raw: r, csPlaces }) => {
               const nick = r[nickKey] || '';
               const isMe = normNick(nick) === normNick(myNick);
               return `<tr class="${isMe ? 'row-highlight' : ''}">
-                ${orderedCols.map(k => {
-                  if (k === nickKey) return `<td class="sticky-nick">${esc(nick)}</td>`;
-                  if (k === rankKey) return `<td class="col-rank-narrow">${esc(r[k] ?? '')}</td>`;
-                  if (k === teamKey) return `<td class="col-team-narrow">${teamBadge(r[k])}</td>`;
-                  const m = String(k).match(/^(?:__cs_|cs[_\-]?)(\d+)$/i);
-                  if (m) {
-                    const idx = Number(m[1]);
-                    const realKey = csKeyMap.get(idx);
-                    const val = realKey ? r[realKey] : '';
-                    return `<td class="center clickable ${placeClass(val)}" data-cs-idx="${idx}" data-champ-nick="${esc(nick)}">${esc(val ?? '')}</td>`;
-                  }
-                  return `<td>${esc(formatCellValue(k, r[k]))}</td>`;
+                <td class="col-rank-narrow">${esc(r[rankKey] ?? '')}</td>
+                <td class="col-team-narrow">${teamBadge(r[teamKey])}</td>
+                <td class="sticky-nick">${esc(nick)}</td>
+                ${pointsKey ? `<td>${esc(formatCellValue(pointsKey, r[pointsKey]))}</td>` : ''}
+                ${csNums.map(n => {
+                  const val = csPlaces[n] ?? '';
+                  return `<td class="center clickable ${placeClass(val)}" data-cs-idx="${n}" data-champ-nick="${esc(nick)}">${esc(val)}</td>`;
                 }).join('')}
+                ${otherKeys.map(k => `<td>${esc(formatCellValue(k, r[k]))}</td>`).join('')}
               </tr>`;
             }).join('')}</tbody>
           </table></div>
@@ -793,25 +820,23 @@
       el.querySelectorAll('[data-cs-idx]').forEach(td => {
         td.onclick = () => {
           const idx = Number(td.dataset.csIdx);
-          const realKey = csKeyMap.get(idx);
-          if (!realKey) return;
-          openChampionshipRankingModal(idx, realKey, td.dataset.champNick, rows, rankKey, teamKey, nickKey, csNamesMap);
+          openChampionshipRankingModal(idx, td.dataset.champNick, rowsWithCs, rankKey, teamKey, nickKey, csNamesMap);
         };
       });
     }
 
-    function openChampionshipRankingModal(idx, sortKey, focusNick, rows, rankKey, teamKey, nickKey, csNamesMap) {
-      const ranked = [...rows]
-        .map(r => ({
+    function openChampionshipRankingModal(idx, focusNick, rowsWithCs, rankKey, teamKey, nickKey, csNamesMap) {
+      const ranked = rowsWithCs
+        .map(({ raw: r, csPlaces }) => ({
           place: r[rankKey] ?? '',
           team: r[teamKey] ?? '',
           nick: r[nickKey] ?? '',
-          val: toNum(r[sortKey])
+          val: toNum(csPlaces[idx])
         }))
         .sort((a, b) => (a.val ?? Infinity) - (b.val ?? Infinity));
 
       const csName = csNamesMap.get(idx);
-      const title = csName ? `КС ${idx} · ${csName}` : `КС ${idx}`;
+      const title = csName ? `КС${idx} · ${csName}` : `КС${idx}`;
 
       openModal(`Рейтинг · ${title}`, `<div class="table-wrap"><table>
         <thead><tr><th>М</th><th>Команда</th><th>Игрок</th><th class="num">${esc(title)}</th></tr></thead>
@@ -945,7 +970,12 @@
       }
 
       el.innerHTML = `
-        <div class="chips">${groups.map(g => `<button class="chip ${g.name === selectedLbTeam ? 'active' : ''}" data-lb="${esc(g.name)}">${esc(g.name)}</button>`).join('')}</div>
+        <div class="chips">${groups.map(g => {
+          const active = g.name === selectedLbTeam;
+          const st = getTeamStyle(g.name);
+          const extra = active ? '' : `style="background:${st.bg};color:${st.fg};border-color:${st.border};"`;
+          return `<button class="chip ${active ? 'active' : ''}" ${extra} data-lb="${esc(g.name)}">${esc(g.name)}</button>`;
+        }).join('')}</div>
         <div class="card">
           <div class="card-head">
             <div class="card-title" style="display:flex;align-items:center;gap:8px;"><span>Лидерборд</span>${teamBadge(activeGroup.name)}</div>
@@ -1015,12 +1045,12 @@
                 ${t.avgCs !== null ? `<div class="team-avg">${Math.round(t.avgCs)}</div>` : ''}
               </div>
               <div class="team-section-lbl">КС</div>
-              <div class="score-chips">
+              <div class="team-results-col">
                 ${t.tCs.map(r => `<button class="score-chip ${csColorClass(r.our_score, r.opponent_score)}" data-team="${esc(t.team)}" data-tour="${esc(r.cs_number)}">#${esc(r.cs_number)}: ${intStr(r.our_score)}</button>`).join('')}
               </div>
               ${t.tCh.length ? `
                 <div class="team-section-lbl" style="margin-top:10px;">Сундуки</div>
-                <div class="score-chips">
+                <div class="team-results-col">
                   ${t.tCh.map(c => {
                     const num = c.chest_number ?? c.tour ?? c.number;
                     return `<button class="chest-chip" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}">#${esc(num)}: ${intStr(c.chest_value ?? c.value)} км</button>`;
