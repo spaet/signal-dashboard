@@ -332,7 +332,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.9';
+    const APP_VERSION = 'v3.10';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = 'Markisь';
@@ -489,12 +489,42 @@
       banner.classList.toggle('visible', Boolean(message));
     }
 
+    const CUP_META_URL = 'cup_metadata.json';
+    let CUP_META = null;
+    let cupMetaIndex = { cup: [], double_cup: [] };
+
+    function buildCupMetaIndex(metaJson) {
+      const idx = { cup: [], double_cup: [] };
+      if (!metaJson || !Array.isArray(metaJson.tournaments)) return idx;
+      metaJson.tournaments.forEach(t => {
+        const key = t.id === 'double_cup' ? 'double_cup' : 'cup';
+        idx[key] = Array.isArray(t.rounds) ? [...t.rounds].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) : [];
+      });
+      return idx;
+    }
+
+    function getCupRoundMeta(tournamentKey, roundIndex, rawRoundName) {
+      const list = cupMetaIndex[tournamentKey] || [];
+      if (list[roundIndex]) return list[roundIndex];
+      const norm = String(rawRoundName || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      return list.find(r => String(r.name || '').replace(/\s+/g, ' ').trim().toLowerCase() === norm) || null;
+    }
+
     async function loadData() {
       setError('');
       try {
         const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
         DB = await res.json();
+        try {
+          const metaRes = await fetch(`${CUP_META_URL}?t=${Date.now()}`, { cache: 'no-store' });
+          if (metaRes.ok) {
+            CUP_META = await metaRes.json();
+            cupMetaIndex = buildCupMetaIndex(CUP_META);
+          }
+        } catch (_) {
+          CUP_META = null;
+        }
         const nick = resolveCurrentNick();
         const player = getPlayerRecord(nick) || { nickname: nick };
         document.getElementById('user-badge').textContent = player.nickname || nick;
@@ -611,50 +641,43 @@
       return parts.length >= 2 ? [parts[0], parts[1]] : [null, null];
     }
 
-    function normalizeMatch(m, defaultBracket) {
-      const p1 = m.player1 || m.home || m.team1 || m.p1 || m.left || '';
-      const p2 = m.player2 || m.away || m.team2 || m.p2 || m.right || '';
-      const legs = Array.isArray(m.legs) ? m.legs : (Array.isArray(m.games) ? m.games : (Array.isArray(m.matches) ? m.matches : null));
+    function normalizeMatch(m, bracketLabel) {
+      const numOrNull = v => (v === null || v === undefined || v === '' ? null : toNum(v));
+      const p1 = m.player1 ?? m.p1 ?? '';
+      const p2 = m.player2 ?? m.p2 ?? '';
 
-      const g1Obj = m.game1 || m.game_1 || m.leg_1 || legs?.[0] || null;
-      const g2Obj = m.game2 || m.game_2 || m.leg_2 || legs?.[1] || null;
+      const hasTwoLegFields = (
+        'p1_game1' in m || 'p1_game2' in m || 'p2_game1' in m || 'p2_game2' in m ||
+        'p1_total' in m || 'p2_total' in m
+      );
 
-      let leg1_p1 = toNum(m.leg1_p1 ?? m.leg1_score1 ?? m.game1_p1 ?? m.game1_score1 ?? m.g1_p1 ?? g1Obj?.score1 ?? g1Obj?.p1 ?? g1Obj?.[0]);
-      let leg1_p2 = toNum(m.leg1_p2 ?? m.leg1_score2 ?? m.game1_p2 ?? m.game1_score2 ?? m.g1_p2 ?? g1Obj?.score2 ?? g1Obj?.p2 ?? g1Obj?.[1]);
-      let leg2_p1 = toNum(m.leg2_p1 ?? m.leg2_score1 ?? m.game2_p1 ?? m.game2_score1 ?? m.g2_p1 ?? g2Obj?.score1 ?? g2Obj?.p1 ?? g2Obj?.[0]);
-      let leg2_p2 = toNum(m.leg2_p2 ?? m.leg2_score2 ?? m.game2_p2 ?? m.game2_score2 ?? m.g2_p2 ?? g2Obj?.score2 ?? g2Obj?.p2 ?? g2Obj?.[1]);
+      const leg1_p1 = numOrNull(m.p1_game1 ?? m.leg1_p1);
+      const leg2_p1 = numOrNull(m.p1_game2 ?? m.leg2_p1);
+      const leg1_p2 = numOrNull(m.p2_game1 ?? m.leg1_p2);
+      const leg2_p2 = numOrNull(m.p2_game2 ?? m.leg2_p2);
 
-      const leg1Raw = typeof m.leg1 === 'string' ? m.leg1 : (typeof g1Obj?.score === 'string' ? g1Obj.score : null);
-      const leg2Raw = typeof m.leg2 === 'string' ? m.leg2 : (typeof g2Obj?.score === 'string' ? g2Obj.score : null);
-      if ((leg1_p1 === null || leg1_p2 === null) && leg1Raw) {
-        const [a, b] = parseScorePair(leg1Raw);
-        if (leg1_p1 === null) leg1_p1 = a;
-        if (leg1_p2 === null) leg1_p2 = b;
+      let total1 = numOrNull(m.p1_total ?? m.score1 ?? m.total1);
+      let total2 = numOrNull(m.p2_total ?? m.score2 ?? m.total2);
+
+      if (hasTwoLegFields && total1 === null && (leg1_p1 !== null || leg2_p1 !== null)) {
+        total1 = (leg1_p1 ?? 0) + (leg2_p1 ?? 0);
       }
-      if ((leg2_p1 === null || leg2_p2 === null) && leg2Raw) {
-        const [a, b] = parseScorePair(leg2Raw);
-        if (leg2_p1 === null) leg2_p1 = a;
-        if (leg2_p2 === null) leg2_p2 = b;
-      }
-
-      const hasLeg1 = leg1_p1 !== null || leg1_p2 !== null;
-      const hasLeg2 = leg2_p1 !== null || leg2_p2 !== null;
-      const isTwoLegs = Boolean(m.two_legs || (legs && legs.length >= 2) || (hasLeg1 && hasLeg2) || hasLeg2);
-
-      let total1 = toNum(m.total1 ?? m.p1_total ?? m.score1 ?? m.home_score);
-      let total2 = toNum(m.total2 ?? m.p2_total ?? m.score2 ?? m.away_score);
-
-      if (total1 === null && isTwoLegs && leg1_p1 !== null && leg2_p1 !== null) total1 = leg1_p1 + leg2_p1;
-      if (total2 === null && isTwoLegs && leg1_p2 !== null && leg2_p2 !== null) total2 = leg1_p2 + leg2_p2;
-
-      if (total1 === null || total2 === null) {
-        const [sp1, sp2] = parseScorePair(String(m.score ?? m.total ?? ''));
-        if (total1 === null) total1 = sp1;
-        if (total2 === null) total2 = sp2;
+      if (hasTwoLegFields && total2 === null && (leg1_p2 !== null || leg2_p2 !== null)) {
+        total2 = (leg1_p2 ?? 0) + (leg2_p2 ?? 0);
       }
 
-      const bracket = m.bracket || m.grid || m.stage_type || defaultBracket || '';
-      return { p1, p2, leg1_p1, leg1_p2, leg2_p1, leg2_p2, total1, total2, isTwoLegs, bracket };
+      return {
+        p1,
+        p2,
+        total1,
+        total2,
+        leg1_p1,
+        leg2_p1,
+        leg1_p2,
+        leg2_p2,
+        isTwoLegs: hasTwoLegFields,
+        bracket: bracketLabel || m.bracket || ''
+      };
     }
 
     function getCupRounds(src) {
@@ -685,9 +708,14 @@
 
     function extractPlayerCupGames(nick, sourceObj) {
       const target = normNick(nick);
+      const tKey = (sourceObj === DB?.double_cup || sourceObj === DB?.reserve_cup || sourceObj === DB?.cup_reserve || sourceObj === DB?.cup_double)
+        ? 'double_cup'
+        : 'cup';
       const out = [];
       getCupRounds(sourceObj).forEach((rnd, rIdx) => {
-        const rName = rnd.name || rnd.round || `Раунд ${rIdx + 1}`;
+        const rawName = rnd.name || rnd.round || `Раунд ${rIdx + 1}`;
+        const meta = getCupRoundMeta(tKey, rIdx, rawName);
+        const displayRound = meta?.short_name || rawName;
         extractAllRoundMatches(rnd).forEach(m => {
           if (normNick(m.p1) === target || normNick(m.p2) === target) {
             const isP1 = normNick(m.p1) === target;
@@ -700,7 +728,7 @@
               if (myScore > oppScore) status = 'win';
               else if (myScore < oppScore) status = 'loss';
             }
-            out.push({ round: rName, opponent: opp || '—', score: scoreText, status });
+            out.push({ round: displayRound, opponent: opp || '—', score: scoreText, status });
           }
         });
       });
@@ -1083,48 +1111,72 @@
     function renderCup() {
       const el = document.getElementById('tab-cup');
       if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
+      const tKey = cupMode === 'reserve' ? 'double_cup' : 'cup';
       const rounds = getCupRounds(getCupSource());
       const myNick = resolveCurrentNick();
       if (!rounds.length) { el.innerHTML = `<div class="card empty">Нет данных для кубка</div>`; return; }
 
-      if (!selectedCupRound || !rounds.some((r, i) => (r.name || r.round || `Раунд ${i + 1}`) === selectedCupRound)) {
-        let lastFilled = rounds[rounds.length - 1];
-        for (let i = rounds.length - 1; i >= 0; i--) {
-          const ms = extractAllRoundMatches(rounds[i]);
-          if (ms.some(m => (normNick(m.p1) === normNick(myNick) || normNick(m.p2) === normNick(myNick)) && m.total1 !== null && m.total2 !== null)) {
-            lastFilled = rounds[i]; break;
-          }
+      const enriched = rounds.map((r, i) => {
+        const rawName = r.name || r.round || `Раунд ${i + 1}`;
+        const meta = getCupRoundMeta(tKey, i, rawName);
+        return {
+          raw: r,
+          index: i,
+          rawName,
+          stage: meta?.stage || rawName,
+          stageLabel: meta?.stage_name || meta?.stage || rawName,
+          shortName: meta?.short_name || rawName,
+          bracket: meta?.bracket || '',
+          bracketName: meta?.bracket_name || '',
+          order: meta?.order ?? (i + 1),
+          gamesPerMatch: meta?.games_per_match ?? r.games_count ?? 1,
+          matches: extractAllRoundMatches(r)
+        };
+      });
+
+      const stages = [];
+      const stageMap = new Map();
+      enriched.forEach(item => {
+        if (!stageMap.has(item.stage)) {
+          const grp = { id: item.stage, label: item.stageLabel, items: [] };
+          stageMap.set(item.stage, grp);
+          stages.push(grp);
         }
-        selectedCupRound = lastFilled.name || lastFilled.round || `Раунд ${rounds.length}`;
+        stageMap.get(item.stage).items.push(item);
+      });
+
+      if (!selectedCupRound || !stageMap.has(selectedCupRound)) {
+        let pick = stages[stages.length - 1];
+        for (let i = stages.length - 1; i >= 0; i--) {
+          const hasMy = stages[i].items.some(it =>
+            it.matches.some(m => (normNick(m.p1) === normNick(myNick) || normNick(m.p2) === normNick(myNick)) && m.total1 !== null && m.total2 !== null)
+          );
+          if (hasMy) { pick = stages[i]; break; }
+        }
+        selectedCupRound = pick.id;
       }
 
-      const currentRound = rounds.find((r, i) => (r.name || r.round || `Раунд ${i + 1}`) === selectedCupRound) || rounds[0];
-      const matches = extractAllRoundMatches(currentRound);
-
-      const upper = matches.filter(m => /верх|upper|win/i.test(m.bracket));
-      const lower = matches.filter(m => /ниж|lower|lose/i.test(m.bracket));
-      const hasSplit = upper.length > 0 || lower.length > 0;
-      const is116 = /1\/16/.test(selectedCupRound);
-      let topList = upper, bottomList = lower;
-      if (!hasSplit && is116 && matches.length >= 2) {
-        const half = Math.ceil(matches.length / 2);
-        topList = matches.slice(0, half);
-        bottomList = matches.slice(half);
-      }
+      const activeStage = stageMap.get(selectedCupRound) || stages[0];
+      const bracketRank = it => (it.bracket === 'upper' ? 0 : (it.bracket === 'lower' ? 1 : 2));
+      const sortedBlocks = [...activeStage.items].sort((a, b) => {
+        const br = bracketRank(a) - bracketRank(b);
+        return br !== 0 ? br : a.order - b.order;
+      });
 
       el.innerHTML = `
-        <div class="chips" id="cup-rounds-chips">${rounds.map((r, i) => {
-          const rName = r.name || r.round || `Раунд ${i + 1}`;
-          return `<button class="chip ${rName === selectedCupRound ? 'active' : ''}" data-round="${esc(rName)}">${esc(rName)}</button>`;
-        }).join('')}</div>
-        ${(hasSplit || (is116 && bottomList.length)) ? `
-          <div class="bracket-title">Верхняя сетка</div>
-          <div class="match-list">${topList.map(m => renderMatchRow(m, myNick)).join('')}</div>
-          <div class="bracket-title">Нижняя сетка</div>
-          <div class="match-list">${bottomList.map(m => renderMatchRow(m, myNick)).join('')}</div>
-        ` : `
-          <div class="match-list">${matches.map(m => renderMatchRow(m, myNick)).join('')}</div>
-        `}`;
+        <div class="chips" id="cup-rounds-chips">${stages.map(s => `
+          <button class="chip ${s.id === selectedCupRound ? 'active' : ''}" data-round="${esc(s.id)}">${esc(['1/32', '1/16', '1/8', '1/4', '1/2'].includes(s.id) ? s.id : s.label)}</button>
+        `).join('')}</div>
+        ${sortedBlocks.map(block => {
+          const title = block.shortName || block.bracketName || block.rawName;
+          const body = block.matches.length
+            ? block.matches.map(m => renderMatchRow({ ...m, isTwoLegs: m.isTwoLegs || block.gamesPerMatch === 2 }, myNick)).join('')
+            : `<div class="card empty">Матчи ещё не сформированы</div>`;
+          return `
+            <div class="bracket-title">${esc(title)}</div>
+            <div class="match-list">${body}</div>
+          `;
+        }).join('')}`;
 
       const chipsWrap = document.getElementById('cup-rounds-chips');
       const activeChip = chipsWrap.querySelector('.chip.active');
