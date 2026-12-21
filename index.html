@@ -106,7 +106,7 @@
 
     /* Профиль: широкая гистограмма */
     .series-list { display: flex; flex-direction: column; gap: 6px; }
-    .series-row { display: grid; grid-template-columns: 54px 1fr 72px; gap: 8px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .series-row { display: grid; grid-template-columns: 112px 1fr 68px; gap: 8px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
     .series-lbl { color: var(--muted); white-space: nowrap; }
     .bar-track { height: 11px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #60a5fa); }
@@ -283,7 +283,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.3';
+    const APP_VERSION = 'v3.4';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = 'Markisь';
@@ -457,14 +457,28 @@
       renderTeam();
     }
 
+    function fmtShortDate(raw) {
+      if (!raw) return '';
+      const s = String(raw).trim();
+      let m = s.match(/^(\d{4})[\-.\/](\d{1,2})[\-.\/](\d{1,2})/);
+      if (m) return `${m[3].padStart(2, '0')}.${m[2].padStart(2, '0')}`;
+      m = s.match(/^(\d{1,2})[\-.\/](\d{1,2})(?:[\-.\/]\d{2,4})?$/);
+      if (m) return `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}`;
+      return s.slice(0, 5);
+    }
+
     function extractPlayerSeries(player, keys) {
       if (!player) return [];
       for (const k of keys) {
         const v = player[k];
         if (Array.isArray(v)) {
           return v.map((item, i) => (typeof item === 'object' && item !== null)
-            ? { label: item.tour ?? item.stage ?? item.cs_number ?? item.chest_number ?? item.name ?? `${i + 1}`, value: toNum(item.value ?? item.score ?? item.cs ?? item.km ?? item.chest) }
-            : { label: `${i + 1}`, value: toNum(item) })
+            ? {
+                label: item.tour ?? item.stage ?? item.cs_number ?? item.chest_number ?? item.name ?? `${i + 1}`,
+                value: toNum(item.value ?? item.score ?? item.cs ?? item.km ?? item.chest),
+                date: fmtShortDate(item.end_date ?? item.date_end ?? item.finish_date ?? item.date ?? item.ended_at ?? '')
+              }
+            : { label: `${i + 1}`, value: toNum(item), date: '' })
             .filter(x => x.value !== null);
         }
       }
@@ -630,7 +644,7 @@
       return out;
     }
 
-    function renderSeriesBlock(title, items, avgText, suffix, isKm) {
+    function renderSeriesBlock(title, items, avgText, suffix, isKm, labelPrefix) {
       const maxVal = items.reduce((mx, x) => Math.max(mx, x.value || 0), 1);
       return `
         <div class="card">
@@ -641,9 +655,12 @@
           <div class="series-list">
             ${items.length ? items.map(x => {
               const pct = Math.max(4, Math.round((x.value / maxVal) * 100));
+              const numPart = String(x.label ?? '').replace(/^#/, '');
+              const nameText = labelPrefix ? `${labelPrefix}${numPart}` : `${numPart}`;
+              const fullLbl = x.date ? `${x.date}  ${nameText}` : nameText;
               return `
                 <div class="series-row">
-                  <div class="series-lbl">#${esc(x.label)}</div>
+                  <div class="series-lbl">${esc(fullLbl)}</div>
                   <div class="bar-track"><div class="bar-fill ${isKm ? 'km' : ''}" style="width:${pct}%"></div></div>
                   <div class="series-val">${intStr(x.value)}${suffix}</div>
                 </div>
@@ -673,8 +690,27 @@
       const pNick = player.nickname || nick;
       const lbInfo = findPlayerInLeaderboards(pNick);
       const pTeam = player.current_team || player.team || lbInfo.team || '';
-      const csSeries = extractPlayerSeries(player, ['combined_cs', 'cs_results', 'cs_history', 'cs']);
-      const kmSeries = extractPlayerSeries(player, ['combined_km', 'chest_results', 'chests', 'km_history']);
+      const csDateMap = new Map();
+      (DB?.team_cs_results || []).forEach(r => {
+        const n = toNum(r.cs_number);
+        const d = fmtShortDate(r.end_date ?? r.date_end ?? r.finish_date ?? r.date ?? '');
+        if (n !== null && d) csDateMap.set(n, d);
+      });
+      const kmDateMap = new Map();
+      (DB?.team_chests || []).forEach(c => {
+        const n = toNum(c.chest_number ?? c.tour ?? c.number);
+        const d = fmtShortDate(c.end_date ?? c.date_end ?? c.finish_date ?? c.date ?? '');
+        if (n !== null && d) kmDateMap.set(n, d);
+      });
+
+      const csSeries = extractPlayerSeries(player, ['combined_cs', 'cs_results', 'cs_history', 'cs']).map(x => ({
+        ...x,
+        date: x.date || csDateMap.get(toNum(x.label)) || ''
+      }));
+      const kmSeries = extractPlayerSeries(player, ['combined_km', 'chest_results', 'chests', 'km_history']).map(x => ({
+        ...x,
+        date: x.date || kmDateMap.get(toNum(x.label)) || ''
+      }));
 
       const avgCs = toNum(player.avg_cs) ?? avg(csSeries.map(x => x.value));
       const avgChest = toNum(player.avg_km ?? player.avg_chest) ?? avg(kmSeries.map(x => x.value));
@@ -687,6 +723,9 @@
 
       const avgCsText = avgCs === null ? '—' : `${intStr(avgCs)}`;
       const avgKmText = avgChest === null ? '—' : `${intStr(avgChest)} км`;
+      const lbRankText = (lbInfo.rank !== '—' && lbInfo.rank !== '' && lbInfo.rank !== null && lbInfo.rank !== undefined)
+        ? `${lbInfo.rank} место`
+        : '—';
 
       return `
         <div class="card">
@@ -696,13 +735,13 @@
           </div>
         </div>
         <div class="kpi-grid">
-          <div class="kpi"><div class="kpi-label">Место в лидерборде</div><div class="kpi-val">${esc(lbInfo.rank)}</div></div>
+          <div class="kpi"><div class="kpi-label">Лидерборд</div><div class="kpi-val">${esc(lbRankText)}</div></div>
           <div class="kpi"><div class="kpi-label">Чемпионат (место / очки)</div><div class="kpi-val">${esc(champInfo.rank)} / ${esc(champInfo.points)}</div></div>
         </div>
-        ${renderSeriesBlock('Результаты КС', csSeries, avgCsText, '', false)}
-        ${renderSeriesBlock('Сундуки', kmSeries, avgKmText, ' км', true)}
-        ${renderCupHistoryCard('Кубок · игры по порядку', cupGames, 'card-cup-main', '')}
-        ${reserveGames.length ? renderCupHistoryCard('Кубок дубля · игры по порядку', reserveGames, 'card-cup-reserve', 'card-title-reserve') : ''}`;
+        ${renderSeriesBlock('Результаты КС', csSeries, avgCsText, '', false, 'кс')}
+        ${renderSeriesBlock('Сундуки', kmSeries, avgKmText, ' км', true, 'сундук')}
+        ${renderCupHistoryCard('Результаты в кубке', cupGames, 'card-cup-main', '')}
+        ${reserveGames.length ? renderCupHistoryCard('Результаты в кубке дубля', reserveGames, 'card-cup-reserve', 'card-title-reserve') : ''}`;
     }
 
     function renderProfile() {
