@@ -332,7 +332,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.10';
+    const APP_VERSION = 'v3.11';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = 'Markisь';
@@ -445,8 +445,47 @@
       return key;
     }
 
+    function isTelegramMiniApp() {
+      const initData = tg?.initData || '';
+      const userId = tg?.initDataUnsafe?.user?.id;
+      return Boolean(userId) || (typeof initData === 'string' && initData.length > 0);
+    }
+
+    function getTelegramUserId() {
+      const id = tg?.initDataUnsafe?.user?.id;
+      return id ? String(id) : null;
+    }
+
+    function normalizePlayersMap(raw) {
+      const map = {};
+      if (!raw) return map;
+      if (Array.isArray(raw)) {
+        raw.forEach(item => {
+          if (!item || typeof item !== 'object') return;
+          const id = String(item.telegram_id ?? item.tg_id ?? item.id ?? '').trim();
+          if (!id) return;
+          const nicks = Array.isArray(item.nicks) ? item.nicks : (Array.isArray(item.nicknames) ? item.nicknames : [item.nickname ?? item.nick ?? item.name]);
+          const clean = nicks.map(x => String(x || '').trim()).filter(Boolean);
+          if (clean.length) map[id] = Array.from(new Set([...(map[id] || []), ...clean]));
+        });
+        return map;
+      }
+      if (typeof raw === 'object') {
+        Object.entries(raw).forEach(([k, v]) => {
+          const id = String(k || '').trim();
+          if (!id) return;
+          const arr = Array.isArray(v) ? v : (v && typeof v === 'object' ? (v.nicks || v.nicknames || [v.nickname || v.nick || v.name]) : [v]);
+          const clean = arr.map(x => String(x || '').trim()).filter(Boolean);
+          if (clean.length) map[id] = Array.from(new Set([...(map[id] || []), ...clean]));
+        });
+      }
+      return map;
+    }
+
     function resolveCurrentNick() {
-      const tgId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : null;
+      if (selectedProfileNick) return selectedProfileNick;
+      if (currentPlayerNicks.length) return currentPlayerNicks[0];
+      const tgId = getTelegramUserId();
       return (tgId && TELEGRAM_NICK_MAP[tgId]) ? TELEGRAM_NICK_MAP[tgId] : DEFAULT_NICK;
     }
 
@@ -490,8 +529,14 @@
     }
 
     const CUP_META_URL = 'cup_metadata.json';
+    const PLAYERS_URL = './players.json';
+    const TELEGRAM_BOT_URL = 'https://t.me/SignalHCR';
     let CUP_META = null;
     let cupMetaIndex = { cup: [], double_cup: [] };
+    let PLAYERS_MAP = {};
+    let currentTgId = null;
+    let currentPlayerNicks = [];
+    let selectedProfileNick = null;
 
     function buildCupMetaIndex(metaJson) {
       const idx = { cup: [], double_cup: [] };
@@ -512,10 +557,27 @@
 
     async function loadData() {
       setError('');
+      if (!isTelegramMiniApp()) {
+        window.location.replace(TELEGRAM_BOT_URL);
+        return;
+      }
+      currentTgId = getTelegramUserId();
       try {
-        const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        const [res, playersRes] = await Promise.all([
+          fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' }),
+          fetch(`${PLAYERS_URL}?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null)
+        ]);
         if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
         DB = await res.json();
+        if (playersRes && playersRes.ok) {
+          PLAYERS_MAP = normalizePlayersMap(await playersRes.json());
+        } else {
+          PLAYERS_MAP = {};
+        }
+        currentPlayerNicks = currentTgId ? (PLAYERS_MAP[currentTgId] || []) : [];
+        if (selectedProfileNick && !currentPlayerNicks.includes(selectedProfileNick)) {
+          selectedProfileNick = null;
+        }
         try {
           const metaRes = await fetch(`${CUP_META_URL}?t=${Date.now()}`, { cache: 'no-store' });
           if (metaRes.ok) {
@@ -527,7 +589,9 @@
         }
         const nick = resolveCurrentNick();
         const player = getPlayerRecord(nick) || { nickname: nick };
-        document.getElementById('user-badge').textContent = player.nickname || nick;
+        document.getElementById('user-badge').textContent = currentPlayerNicks.length
+          ? (player.nickname || nick)
+          : (currentTgId ? `ID ${currentTgId}` : 'Гость');
         const meta = DB.meta || {};
         document.getElementById('app-title').textContent = meta.season ? `Сезон ${meta.season}` : 'Сезон';
         const upd = meta.exported_at ? `Обновлено: ${meta.exported_at}` : 'Данные загружены';
@@ -875,10 +939,42 @@
         ${reserveGames.length ? renderCupHistoryCard('Результаты в кубке дубля', reserveGames, 'card-cup-reserve', 'card-title-reserve') : ''}`;
     }
 
+    function renderUnlinkedProfileHtml(tgId) {
+      const safeId = tgId ? esc(tgId) : 'не определён';
+      return `
+        <div class="card" style="margin-top:8px;">
+          <div class="card-title" style="margin-bottom:8px;">Профиль не привязан</div>
+          <div style="font-size:14px;line-height:1.55;color:var(--text);">
+            Ваш Telegram ID: <strong>${safeId}</strong>. Сообщите его администратору команды Сигнал для привязки.
+          </div>
+          <div style="margin-top:12px;">
+            <a class="btn-sm" style="display:inline-block;text-decoration:none;" href="${esc(TELEGRAM_BOT_URL)}" target="_blank" rel="noopener">Открыть t.me/SignalHCR</a>
+          </div>
+        </div>
+      `;
+    }
+
     function renderProfile() {
       const el = document.getElementById('tab-profile');
       if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
-      el.innerHTML = buildProfileHtml(resolveCurrentNick());
+      if (!currentPlayerNicks.length) {
+        el.innerHTML = renderUnlinkedProfileHtml(currentTgId);
+        return;
+      }
+      const activeNick = resolveCurrentNick();
+      const switcherHtml = currentPlayerNicks.length > 1
+        ? `<div class="chips" id="profile-nicks-chips">${currentPlayerNicks.map(n => `
+            <button class="chip ${n === activeNick ? 'active' : ''}" data-profile-nick="${esc(n)}">${esc(n)}</button>
+          `).join('')}</div>`
+        : '';
+      el.innerHTML = `${switcherHtml}${buildProfileHtml(activeNick)}`;
+      el.querySelectorAll('[data-profile-nick]').forEach(btn => {
+        btn.onclick = () => {
+          selectedProfileNick = btn.dataset.profileNick;
+          document.getElementById('user-badge').textContent = selectedProfileNick;
+          renderProfile();
+        };
+      });
     }
 
     function getTeamCsLabels() {
@@ -1458,7 +1554,11 @@
     document.getElementById('modal-close').onclick = closeModal;
     document.getElementById('modal-bg').onclick = (e) => { if (e.target.id === 'modal-bg') closeModal(); };
 
-    loadData();
+    if (!isTelegramMiniApp()) {
+      window.location.replace(TELEGRAM_BOT_URL);
+    } else {
+      loadData();
+    }
   </script>
 </body>
 </html>
