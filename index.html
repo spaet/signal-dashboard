@@ -152,7 +152,18 @@
     }
     th.sticky-nick { z-index: 4; background: #183069; }
     .col-rank-narrow { width: 34px; max-width: 42px; text-align: center !important; padding-left: 4px !important; padding-right: 4px !important; }
-    .col-team-narrow { max-width: 78px; overflow: hidden; text-overflow: ellipsis; }
+    .col-team-narrow { width: 54px; max-width: 58px; overflow: hidden; text-overflow: ellipsis; padding-left: 4px !important; padding-right: 4px !important; }
+    .col-team-narrow .team-badge { font-size: 10px; padding: 2px 4px; max-width: 52px; overflow: hidden; text-overflow: ellipsis; }
+    .sticky-filter-bar {
+      position: sticky; top: 58px; z-index: 25;
+      background: rgba(8, 17, 41, 0.94); backdrop-filter: blur(10px);
+      padding: 6px 0 4px; margin: -4px 0 6px;
+      border-bottom: 1px solid rgba(125, 168, 255, 0.12);
+    }
+    .sticky-filter-bar .chips { margin-bottom: 0; padding-bottom: 2px; }
+    .sticky-head-table-wrap { overflow-x: auto; overflow-y: auto; max-height: calc(100vh - 210px); border-radius: 10px; border: 1px solid var(--border); background: rgba(6, 13, 31, 0.65); }
+    .sticky-head-table-wrap thead th { position: sticky; top: 0; z-index: 5; background: #183069; }
+    .sticky-head-table-wrap thead th.sticky-nick { z-index: 7; left: 0; background: #183069; }
 
     .row-highlight td, .row-highlight td.sticky-nick {
       background: #1d3c7a !important; font-weight: 700; color: #ffffff;
@@ -216,19 +227,21 @@
     .team-section-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 6px 0 4px; }
     .score-chips { display: flex; flex-wrap: wrap; gap: 5px; }
     .score-chip { border-radius: 8px; padding: 5px 8px; font-size: 12px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-variant-numeric: tabular-nums; }
-    .score-chip.hist-chip {
-      position: relative; overflow: hidden; background: rgba(6, 13, 31, 0.72) !important;
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    .score-chip.hist-chip,
+    .chest-chip.hist-chip {
+      display: grid; grid-template-columns: 32px 1fr 44px; align-items: center; gap: 6px;
+      padding: 5px 8px; border-radius: 8px; background: rgba(6, 13, 31, 0.72) !important;
+      border: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-variant-numeric: tabular-nums;
+      color: var(--text); font-size: 12px; font-weight: 700;
     }
-    .score-chip.hist-chip .hist-fill {
-      position: absolute; top: 0; bottom: 0; left: 0; z-index: 0; border-radius: 7px; opacity: 0.45;
-      pointer-events: none;
-    }
-    .score-chip.hist-chip.cell-loss .hist-fill { background: #ef4444; }
-    .score-chip.hist-chip.cell-win-1 .hist-fill { background: #22c55e; }
-    .score-chip.hist-chip.cell-win-2 .hist-fill { background: #16a34a; }
-    .score-chip.hist-chip.cell-win-3 .hist-fill { background: #10b981; opacity: 0.65; }
-    .score-chip.hist-chip > span { position: relative; z-index: 1; }
+    .chip-num { color: var(--muted); font-size: 11px; text-align: left; }
+    .chip-track { height: 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
+    .chip-fill { height: 100%; border-radius: 999px; }
+    .score-chip.hist-chip.cell-loss .chip-fill { background: #ef4444; }
+    .score-chip.hist-chip.cell-win-1 .chip-fill { background: #22c55e; }
+    .score-chip.hist-chip.cell-win-2 .chip-fill { background: #16a34a; }
+    .score-chip.hist-chip.cell-win-3 .chip-fill { background: #10b981; }
+    .chip-val { text-align: right; font-weight: 800; }
     .chest-chip { border-radius: 8px; padding: 5px 8px; font-size: 12px; font-weight: 700; background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(56, 189, 248, 0.28); color: #bae6fd; cursor: pointer; font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; align-items: center; }
     .chest-chip.chest-low { background: rgba(244, 114, 182, 0.28); border-color: rgba(244, 114, 182, 0.55); color: #fbcfe8; }
     .chest-chip.chest-mid { background: rgba(34, 197, 94, 0.24); border-color: rgba(74, 222, 128, 0.48); color: #bbf7d0; }
@@ -319,7 +332,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.7';
+    const APP_VERSION = 'v3.8';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = 'Markisь';
@@ -924,18 +937,20 @@
         : rowsWithCs.filter(({ raw: r }) => String(r[teamKey] || '').trim() === selectedChampTeam);
 
       el.innerHTML = `
-        <div class="chips" id="champ-team-chips">
-          <button class="chip ${selectedChampTeam === 'ALL' ? 'active' : ''}" data-champ-team="ALL">Все команды</button>
-          ${uniqueTeams.map(t => {
-            const active = selectedChampTeam === t;
-            const st = getTeamStyle(t);
-            const extra = active ? '' : `style="background:${st.bg};color:${st.fg};border-color:${st.border};"`;
-            return `<button class="chip ${active ? 'active' : ''}" ${extra} data-champ-team="${esc(t)}">${esc(t)}</button>`;
-          }).join('')}
+        <div class="sticky-filter-bar">
+          <div class="chips" id="champ-team-chips">
+            <button class="chip ${selectedChampTeam === 'ALL' ? 'active' : ''}" data-champ-team="ALL">Все команды</button>
+            ${uniqueTeams.map(t => {
+              const active = selectedChampTeam === t;
+              const st = getTeamStyle(t);
+              const extra = active ? '' : `style="background:${st.bg};color:${st.fg};border-color:${st.border};"`;
+              return `<button class="chip ${active ? 'active' : ''}" ${extra} data-champ-team="${esc(t)}">${esc(t)}</button>`;
+            }).join('')}
+          </div>
         </div>
         <div class="card">
-          <div class="card-title">Таблица чемпионата</div>
-          <div class="table-wrap"><table>
+          <div class="card-title" style="margin-bottom:8px;">Таблица чемпионата</div>
+          <div class="sticky-head-table-wrap"><table>
             <thead><tr>
               <th class="col-rank-narrow">М</th>
               <th class="col-team-narrow">Команда</th>
@@ -1175,18 +1190,20 @@
       }
 
       el.innerHTML = `
-        <div class="chips">${groups.map(g => {
-          const active = g.name === selectedLbTeam;
-          const st = getTeamStyle(g.name);
-          const extra = active ? '' : `style="background:${st.bg};color:${st.fg};border-color:${st.border};"`;
-          return `<button class="chip ${active ? 'active' : ''}" ${extra} data-lb="${esc(g.name)}">${esc(g.name)}</button>`;
-        }).join('')}</div>
+        <div class="sticky-filter-bar">
+          <div class="chips">${groups.map(g => {
+            const active = g.name === selectedLbTeam;
+            const st = getTeamStyle(g.name);
+            const extra = active ? '' : `style="background:${st.bg};color:${st.fg};border-color:${st.border};"`;
+            return `<button class="chip ${active ? 'active' : ''}" ${extra} data-lb="${esc(g.name)}">${esc(g.name)}</button>`;
+          }).join('')}</div>
+        </div>
         <div class="card">
           <div class="card-head">
             <div class="card-title" style="display:flex;align-items:center;gap:8px;"><span>Лидерборд</span>${teamBadge(activeGroup.name)}</div>
             <div class="brand-sub">Сортировка: <strong>${esc(sortNote)}</strong></div>
           </div>
-          <div class="table-wrap"><table>
+          <div class="sticky-head-table-wrap"><table>
             <thead><tr>
               ${cols.map(c => {
                 const isNick = c === nickKey;
@@ -1260,7 +1277,16 @@
         const tCs = csResults.filter(r => r.team === team && toNum(r.our_score) !== null).sort((a, b) => (toNum(a.cs_number) ?? 0) - (toNum(b.cs_number) ?? 0));
         const tCh = chests.filter(c => c.team === team && toNum(c.chest_value ?? c.value) !== null).sort((a, b) => (toNum(a.chest_number ?? a.tour ?? a.number) ?? 0) - (toNum(b.chest_number ?? b.tour ?? b.number) ?? 0));
         return { team, avgCs: avg(tCs.map(r => r.our_score)), avgCh: avg(tCh.map(c => c.chest_value ?? c.value)), tCs, tCh };
-      }).sort((a, b) => (b.avgCs ?? -Infinity) - (a.avgCs ?? -Infinity));
+      }).sort((a, b) => {
+        const order = (name) => {
+          const m = String(name || '').trim().toLowerCase().match(/sg\s*(\d+)/);
+          return m ? Number(m[1]) : 99;
+        };
+        const oa = order(a.team);
+        const ob = order(b.team);
+        if (oa !== ob) return oa - ob;
+        return String(a.team).localeCompare(String(b.team));
+      });
 
       const csOrder = [...teamStats].filter(x => x.avgCs !== null).sort((a, b) => b.avgCs - a.avgCs).map(x => x.team);
       const chOrder = [...teamStats].filter(x => x.avgCh !== null).sort((a, b) => b.avgCh - a.avgCh).map(x => x.team);
@@ -1292,7 +1318,7 @@
                 ${t.tCs.map(r => {
                   const score = toNum(r.our_score) ?? 0;
                   const pct = Math.max(0, Math.min(100, Math.round((score / 4500) * 100)));
-                  return `<button class="score-chip hist-chip ${csColorClass(r.our_score, r.opponent_score)}" data-team="${esc(t.team)}" data-tour="${esc(r.cs_number)}"><span class="hist-fill" style="width:${pct}%"></span><span>#${esc(r.cs_number)}</span><span>${intStr(r.our_score)}</span></button>`;
+                  return `<button class="score-chip hist-chip ${csColorClass(r.our_score, r.opponent_score)}" data-team="${esc(t.team)}" data-tour="${esc(r.cs_number)}"><span class="chip-num">#${esc(r.cs_number)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%"></div></div><span class="chip-val">${intStr(r.our_score)}</span></button>`;
                 }).join('')}
               </div>
               ${t.tCh.length ? `
@@ -1300,8 +1326,15 @@
                 <div class="team-results-col">
                   ${t.tCh.map(c => {
                     const num = c.chest_number ?? c.tour ?? c.number;
-                    const val = c.chest_value ?? c.value;
-                    return `<button class="chest-chip ${chestColorClass(val)}" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}"><span>#${esc(num)}</span><span>${intStr(val)}</span></button>`;
+                    const val = toNum(c.chest_value ?? c.value) ?? 0;
+                    const pct = Math.max(0, Math.min(100, Math.round(((val - 10) / (40 - 10)) * 100)));
+                    let barColor = '#ef4444';
+                    if (val >= 18) {
+                      const tNorm = Math.max(0, Math.min(1, (val - 18) / (40 - 18)));
+                      const hue = Math.round(48 + tNorm * (142 - 48)); // yellow (48) -> rich green (142)
+                      barColor = `hsl(${hue}, 82%, ${Math.round(52 - tNorm * 10)}%)`;
+                    }
+                    return `<button class="chest-chip hist-chip" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}"><span class="chip-num">#${esc(num)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%;background:${barColor};"></div></div><span class="chip-val">${intStr(val)}</span></button>`;
                   }).join('')}
                 </div>
               ` : ''}
