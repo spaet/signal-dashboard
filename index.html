@@ -238,7 +238,7 @@
     .chip-track { height: 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
     .chip-fill { height: 100%; border-radius: 999px; }
     .score-chip.hist-chip.cell-loss .chip-fill { background: #ef4444; }
-    .score-chip.hist-chip.cell-win-1 .chip-fill { background: #22c55e; }
+    .score-chip.hist-chip.cell-win-1 .chip-fill { background: linear-gradient(90deg, #eab308, #84cc16); }
     .score-chip.hist-chip.cell-win-2 .chip-fill { background: #16a34a; }
     .score-chip.hist-chip.cell-win-3 .chip-fill { background: #10b981; }
     .chip-val { text-align: right; font-weight: 800; }
@@ -332,7 +332,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.8';
+    const APP_VERSION = 'v3.9';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = 'Markisь';
@@ -928,7 +928,16 @@
       );
 
       const rowsWithCs = rows.map(r => ({ raw: r, csPlaces: extractRowCsPlaces(r) }));
-      const uniqueTeams = [...new Set(rows.map(r => String(r[teamKey] || '').trim()).filter(Boolean))];
+      const uniqueTeams = [...new Set(rows.map(r => String(r[teamKey] || '').trim()).filter(Boolean))].sort((a, b) => {
+        const order = (name) => {
+          const m = String(name || '').trim().toLowerCase().match(/sg\s*(\d+)/);
+          return m ? Number(m[1]) : 99;
+        };
+        const oa = order(a);
+        const ob = order(b);
+        if (oa !== ob) return oa - ob;
+        return String(a).localeCompare(String(b));
+      });
       if (selectedChampTeam !== 'ALL' && !uniqueTeams.includes(selectedChampTeam)) {
         selectedChampTeam = 'ALL';
       }
@@ -939,7 +948,7 @@
       el.innerHTML = `
         <div class="sticky-filter-bar">
           <div class="chips" id="champ-team-chips">
-            <button class="chip ${selectedChampTeam === 'ALL' ? 'active' : ''}" data-champ-team="ALL">Все команды</button>
+            <button class="chip ${selectedChampTeam === 'ALL' ? 'active' : ''}" data-champ-team="ALL">Все</button>
             ${uniqueTeams.map(t => {
               const active = selectedChampTeam === t;
               const st = getTeamStyle(t);
@@ -1366,8 +1375,14 @@
       const label = mode === 'km' ? `KM #${tour}` : `КС #${tour}`;
       openModal(`${team} · ${label}`, `<div class="table-wrap"><table>
         <thead><tr><th>#</th><th>Игрок</th><th class="num">${mode === 'km' ? 'KM' : 'КС'}</th></tr></thead>
-        <tbody>${list.length ? list.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.nick)}</td><td class="num">${intStr(p.val)}${mode === 'km' ? ' км' : ''}</td></tr>`).join('') : '<tr><td colspan="3" class="center">Нет данных</td></tr>'}</tbody>
+        <tbody>${list.length ? list.map((p, i) => `<tr><td>${i + 1}</td><td class="clickable" data-tour-profile="${esc(p.nick)}">${esc(p.nick)}</td><td class="num">${intStr(p.val)}${mode === 'km' ? ' км' : ''}</td></tr>`).join('') : '<tr><td colspan="3" class="center">Нет данных</td></tr>'}</tbody>
       </table></div>`);
+      document.querySelectorAll('[data-tour-profile]').forEach(td => {
+        td.onclick = () => {
+          const pNick = td.dataset.tourProfile;
+          if (pNick) openModal(`Профиль · ${pNick}`, buildProfileHtml(pNick));
+        };
+      });
     }
 
     function switchTab(tab) {
