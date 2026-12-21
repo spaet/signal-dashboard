@@ -2,7 +2,7 @@
   "meta": {
     "season": "67",
     "year": 2026,
-    "exported_at": "2026-12-19T21:43:02"
+    "exported_at": "2026-12-21T15:36:26"
   },
   "team_cs_results": [
     {
@@ -32342,7 +32342,7 @@
   "cup": [
     {
       "tournament": "Кубок",
-      "round": "1/32",
+      "round": "1 / 32 ФИНАЛА",
       "games_count": 1,
       "matches": [
         {
@@ -32605,7 +32605,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/16 ВЕРХ",
+      "round": "1/16 ФИНАЛА",
       "games_count": 1,
       "matches": [
         {
@@ -32740,7 +32740,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/16 НИЗ",
+      "round": "1/16 ФИНАЛА",
       "games_count": 1,
       "matches": [
         {
@@ -32875,7 +32875,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/8 ВЕРХ (2)",
+      "round": "1/8 ФИНАЛА   -  ДВЕ ИГРЫ",
       "games_count": 2,
       "matches": [
         {
@@ -32978,7 +32978,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/8 НИЗ-1",
+      "round": "1/8 ФИНАЛА   -   1 ТУР",
       "games_count": 1,
       "matches": [
         {
@@ -33113,7 +33113,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/8 НИЗ-2",
+      "round": "1/8 ФИНАЛА   -   2 ТУР",
       "games_count": 1,
       "matches": [
         {
@@ -33184,7 +33184,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/4 ВЕРХ (2)",
+      "round": "1/4 ФИНАЛА   -  ДВЕ ИГРЫ",
       "games_count": 2,
       "matches": [
         {
@@ -33239,7 +33239,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/4 НИЗ-1",
+      "round": "1/4 ФИНАЛА   -   1 ТУР",
       "games_count": 1,
       "matches": [
         {
@@ -33310,7 +33310,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/4 НИЗ-2",
+      "round": "1/4 ФИНАЛА  НИЖНЕЙ СЕТКИ -  2 ТУР",
       "games_count": 1,
       "matches": [
         {
@@ -33349,7 +33349,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/2 ВЕРХ (2)",
+      "round": "ПОЛУФИНАЛ   -  ДВЕ ИГРЫ",
       "games_count": 2,
       "matches": [
         {
@@ -33380,7 +33380,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/2 НИЗ-1",
+      "round": "ПОЛУФИНАЛ НИЖНЕЙ СЕТКИ  -  1 ТУР",
       "games_count": 1,
       "matches": [
         {
@@ -33419,7 +33419,7 @@
     },
     {
       "tournament": "Кубок",
-      "round": "1/2 НИЗ-2",
+      "round": "ПОЛУФИНАЛ НИЖНЕЙ СЕТКИ -  2 ТУР",
       "games_count": 1,
       "matches": [
         {
