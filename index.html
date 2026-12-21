@@ -332,7 +332,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.11';
+    const APP_VERSION = 'v3.12';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = 'Markisь';
@@ -723,6 +723,10 @@
       let total1 = numOrNull(m.p1_total ?? m.score1 ?? m.total1);
       let total2 = numOrNull(m.p2_total ?? m.score2 ?? m.total2);
 
+      const hasLeg1 = leg1_p1 !== null && leg1_p2 !== null;
+      const hasLeg2 = leg2_p1 !== null && leg2_p2 !== null;
+      const isPendingTwoLegs = hasTwoLegFields && (!hasLeg1 || !hasLeg2);
+
       if (hasTwoLegFields && total1 === null && (leg1_p1 !== null || leg2_p1 !== null)) {
         total1 = (leg1_p1 ?? 0) + (leg2_p1 ?? 0);
       }
@@ -739,6 +743,9 @@
         leg2_p1,
         leg1_p2,
         leg2_p2,
+        hasLeg1,
+        hasLeg2,
+        isPendingTwoLegs,
         isTwoLegs: hasTwoLegFields,
         bracket: bracketLabel || m.bracket || ''
       };
@@ -786,13 +793,28 @@
             const myScore = isP1 ? m.total1 : m.total2;
             const oppScore = isP1 ? m.total2 : m.total1;
             const opp = isP1 ? m.p2 : m.p1;
-            const scoreText = (myScore !== null && oppScore !== null) ? `${intStr(myScore)} : ${intStr(oppScore)}` : '—';
+            const myLeg1 = isP1 ? m.leg1_p1 : m.leg1_p2;
+            const oppLeg1 = isP1 ? m.leg1_p2 : m.leg1_p1;
+            const myLeg2 = isP1 ? m.leg2_p1 : m.leg2_p2;
+            const oppLeg2 = isP1 ? m.leg2_p2 : m.leg2_p1;
+            let scoreText = (myScore !== null && oppScore !== null) ? `${intStr(myScore)} : ${intStr(oppScore)}` : '—';
             let status = 'other';
-            if (myScore !== null && oppScore !== null) {
+            let note = '';
+            if (m.isTwoLegs && m.hasLeg1 && !m.hasLeg2) {
+              scoreText = `${intStr(myLeg1)} : ${intStr(oppLeg1)} (ждём 2-й матч)`;
+              note = 'ждём 2-й матч';
+              if (myLeg1 > oppLeg1) status = 'win';
+              else if (myLeg1 < oppLeg1) status = 'loss';
+            } else if (m.isTwoLegs && !m.hasLeg1 && m.hasLeg2) {
+              scoreText = `vs : ${intStr(myLeg2)} : ${intStr(oppLeg2)} (ждём 1-й матч)`;
+              note = 'ждём 1-й матч';
+              if (myLeg2 > oppLeg2) status = 'win';
+              else if (myLeg2 < oppLeg2) status = 'loss';
+            } else if (myScore !== null && oppScore !== null && !m.isPendingTwoLegs) {
               if (myScore > oppScore) status = 'win';
               else if (myScore < oppScore) status = 'loss';
             }
-            out.push({ round: displayRound, opponent: opp || '—', score: scoreText, status });
+            out.push({ round: displayRound, opponent: opp || '—', score: scoreText, status, note });
           }
         });
       });
@@ -849,7 +871,12 @@
             <thead><tr><th>#</th><th>Раунд</th><th>Соперник</th><th class="num">Счёт</th></tr></thead>
             <tbody>${games.length ? games.map((g, i) => {
               const oppCls = g.status === 'win' ? 'opp-win' : (g.status === 'loss' ? 'opp-loss' : 'opp-other');
-              return `<tr><td>${i + 1}</td><td>${esc(g.round)}</td><td class="${oppCls}">${esc(g.opponent)}</td><td class="num">${esc(g.score)}</td></tr>`;
+              const statusTag = g.status === 'win'
+                ? (g.note ? ' <span style="font-size:10px;opacity:0.85;">(пока ведёт)</span>' : '')
+                : (g.status === 'loss'
+                    ? (g.note ? ' <span style="font-size:10px;opacity:0.85;">(пока уступает)</span>' : '')
+                    : '');
+              return `<tr><td>${i + 1}</td><td>${esc(g.round)}</td><td class="${oppCls}">${esc(g.opponent)}${statusTag}</td><td class="num">${esc(g.score)}</td></tr>`;
             }).join('') : '<tr><td colspan="4" class="center">Нет игр</td></tr>'}</tbody>
           </table></div>
         </div>`;
@@ -1182,14 +1209,22 @@
 
     function renderMatchRow(m, myNick) {
       const isMe = normNick(m.p1) === normNick(myNick) || normNick(m.p2) === normNick(myNick);
-      const p1Win = m.total1 !== null && m.total2 !== null && m.total1 > m.total2;
-      const p2Win = m.total1 !== null && m.total2 !== null && m.total2 > m.total1;
-      const scoreText = (m.total1 !== null && m.total2 !== null) ? `${intStr(m.total1)} : ${intStr(m.total2)}` : 'vs';
+      const isFinished = !m.isPendingTwoLegs;
+      const p1Win = isFinished && m.total1 !== null && m.total2 !== null && m.total1 > m.total2;
+      const p2Win = isFinished && m.total1 !== null && m.total2 !== null && m.total2 > m.total1;
+      const scoreText = m.isPendingTwoLegs
+        ? 'vs'
+        : ((m.total1 !== null && m.total2 !== null) ? `${intStr(m.total1)} : ${intStr(m.total2)}` : 'vs');
+
+      const fmtLeg = (v1, v2) => {
+        if (v1 === null || v2 === null) return 'vs';
+        return `${intStr(v1)} : ${intStr(v2)}`;
+      };
 
       const legsHtml = m.isTwoLegs ? `
         <div class="legs-detail">
-          <div>Игра 1: <strong>${m.leg1_p1 !== null ? intStr(m.leg1_p1) : '—'} : ${m.leg1_p2 !== null ? intStr(m.leg1_p2) : '—'}</strong></div>
-          <div>Игра 2: <strong>${m.leg2_p1 !== null ? intStr(m.leg2_p1) : '—'} : ${m.leg2_p2 !== null ? intStr(m.leg2_p2) : '—'}</strong></div>
+          <div>Игра 1: <strong>${fmtLeg(m.leg1_p1, m.leg1_p2)}</strong></div>
+          <div>Игра 2: <strong>${fmtLeg(m.leg2_p1, m.leg2_p2)}</strong></div>
         </div>
       ` : '';
 
