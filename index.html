@@ -150,9 +150,16 @@
     .clickable { cursor: pointer; }
     .clickable:hover { filter: brightness(1.12); }
 
-    .place-1 { background: var(--gold-bg) !important; color: var(--gold-txt); font-weight: 800; }
-    .place-top10 { background: var(--silver-bg) !important; color: var(--silver-txt); font-weight: 700; }
-    .place-top50 { background: var(--bronze-bg) !important; color: var(--bronze-txt); font-weight: 600; }
+    .place-pill {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 26px; height: 24px; padding: 0 5px; border-radius: 6px;
+      font-weight: 700; font-size: 12px; line-height: 1;
+    }
+    .place-pill.place-1 { background: var(--gold-bg); color: var(--gold-txt); border: 1px solid rgba(251, 191, 36, 0.45); font-weight: 800; }
+    .place-pill.place-top10 { background: var(--silver-bg); color: var(--silver-txt); border: 1px solid rgba(203, 213, 225, 0.35); }
+    .place-pill.place-top50 { background: var(--bronze-bg); color: var(--bronze-txt); border: 1px solid rgba(96, 165, 250, 0.32); }
+    .series-missed { color: var(--muted); font-size: 11px; font-style: italic; text-align: right; white-space: nowrap; }
+    .bar-track.missed { background: rgba(148, 163, 184, 0.08); border: 1px dashed rgba(148, 163, 184, 0.25); }
 
     .cell-loss { background: var(--loss-bg) !important; color: var(--loss-txt); font-weight: 700; }
     .cell-win-1 { background: var(--win-1-bg) !important; color: var(--win-1-txt); font-weight: 700; }
@@ -283,7 +290,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.4';
+    const APP_VERSION = 'v3.5';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = 'Markisь';
@@ -304,6 +311,7 @@
     let DB = null;
     let cupMode = 'cup';
     let selectedCupRound = null;
+    let selectedChampTeam = 'ALL';
     let selectedLbTeam = null;
     let lbSortKey = null;
     let lbSortAsc = false;
@@ -326,6 +334,17 @@
     };
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const normNick = (s) => String(s ?? '').trim().toLowerCase();
+
+    function seedTeamColorsFromChampionship() {
+      const rows = getChampionshipRows();
+      rows.forEach(r => {
+        const t = r.team || r.current_team || r.team_name || '';
+        const key = String(t).trim().toLowerCase();
+        if (key && !teamColorMap.has(key)) {
+          teamColorMap.set(key, TEAM_PALETTE[teamColorMap.size % TEAM_PALETTE.length]);
+        }
+      });
+    }
 
     function getTeamStyle(teamName) {
       const key = String(teamName || '').trim().toLowerCase();
@@ -450,6 +469,7 @@
     }
 
     function renderAll() {
+      seedTeamColorsFromChampionship();
       renderProfile();
       renderChampionship();
       renderCup();
@@ -654,10 +674,19 @@
           </div>
           <div class="series-list">
             ${items.length ? items.map(x => {
-              const pct = Math.max(4, Math.round((x.value / maxVal) * 100));
               const numPart = String(x.label ?? '').replace(/^#/, '');
               const nameText = labelPrefix ? `${labelPrefix}${numPart}` : `${numPart}`;
               const fullLbl = x.date ? `${x.date}  ${nameText}` : nameText;
+              if (x.missing || x.value === null) {
+                return `
+                  <div class="series-row">
+                    <div class="series-lbl">${esc(fullLbl)}</div>
+                    <div class="bar-track missed"></div>
+                    <div class="series-missed">пропуск кс</div>
+                  </div>
+                `;
+              }
+              const pct = Math.max(4, Math.round((x.value / maxVal) * 100));
               return `
                 <div class="series-row">
                   <div class="series-lbl">${esc(fullLbl)}</div>
@@ -703,10 +732,27 @@
         if (n !== null && d) kmDateMap.set(n, d);
       });
 
-      const csSeries = extractPlayerSeries(player, ['combined_cs', 'cs_results', 'cs_history', 'cs']).map(x => ({
+      const rawCsSeries = extractPlayerSeries(player, ['combined_cs', 'cs_results', 'cs_history', 'cs']).map(x => ({
         ...x,
+        num: toNum(x.label),
         date: x.date || csDateMap.get(toNum(x.label)) || ''
       }));
+      const csNumsOnly = rawCsSeries.map(x => x.num).filter(n => n !== null);
+      let csSeries = rawCsSeries;
+      if (csNumsOnly.length >= 2) {
+        const minCs = Math.min(...csNumsOnly);
+        const maxCs = Math.max(...csNumsOnly);
+        const byNum = new Map();
+        rawCsSeries.forEach(x => { if (x.num !== null && !byNum.has(x.num)) byNum.set(x.num, x); });
+        csSeries = [];
+        for (let n = minCs; n <= maxCs; n++) {
+          if (byNum.has(n)) {
+            csSeries.push(byNum.get(n));
+          } else {
+            csSeries.push({ label: String(n), num: n, value: null, missing: true, date: csDateMap.get(n) || '' });
+          }
+        }
+      }
       const kmSeries = extractPlayerSeries(player, ['combined_km', 'chest_results', 'chests', 'km_history']).map(x => ({
         ...x,
         date: x.date || kmDateMap.get(toNum(x.label)) || ''
@@ -825,8 +871,24 @@
       );
 
       const rowsWithCs = rows.map(r => ({ raw: r, csPlaces: extractRowCsPlaces(r) }));
+      const uniqueTeams = [...new Set(rows.map(r => String(r[teamKey] || '').trim()).filter(Boolean))];
+      if (selectedChampTeam !== 'ALL' && !uniqueTeams.includes(selectedChampTeam)) {
+        selectedChampTeam = 'ALL';
+      }
+      const filteredRows = selectedChampTeam === 'ALL'
+        ? rowsWithCs
+        : rowsWithCs.filter(({ raw: r }) => String(r[teamKey] || '').trim() === selectedChampTeam);
 
       el.innerHTML = `
+        <div class="chips" id="champ-team-chips">
+          <button class="chip ${selectedChampTeam === 'ALL' ? 'active' : ''}" data-champ-team="ALL">Все команды</button>
+          ${uniqueTeams.map(t => {
+            const active = selectedChampTeam === t;
+            const st = getTeamStyle(t);
+            const extra = active ? '' : `style="background:${st.bg};color:${st.fg};border-color:${st.border};"`;
+            return `<button class="chip ${active ? 'active' : ''}" ${extra} data-champ-team="${esc(t)}">${esc(t)}</button>`;
+          }).join('')}
+        </div>
         <div class="card">
           <div class="card-title">Таблица чемпионата</div>
           <div class="table-wrap"><table>
@@ -838,7 +900,7 @@
               ${csNums.map(n => `<th class="center">КС${n}</th>`).join('')}
               ${otherKeys.map(k => `<th>${esc(translateHeader(k))}</th>`).join('')}
             </tr></thead>
-            <tbody>${rowsWithCs.map(({ raw: r, csPlaces }) => {
+            <tbody>${filteredRows.map(({ raw: r, csPlaces }) => {
               const nick = r[nickKey] || '';
               const isMe = normNick(nick) === normNick(myNick);
               return `<tr class="${isMe ? 'row-highlight' : ''}">
@@ -848,7 +910,9 @@
                 ${pointsKey ? `<td>${esc(formatCellValue(pointsKey, r[pointsKey]))}</td>` : ''}
                 ${csNums.map(n => {
                   const val = csPlaces[n] ?? '';
-                  return `<td class="center clickable ${placeClass(val)}" data-cs-idx="${n}" data-champ-nick="${esc(nick)}">${esc(val)}</td>`;
+                  const pCls = placeClass(val);
+                  const inner = val !== '' ? `<span class="place-pill ${pCls}">${esc(val)}</span>` : '';
+                  return `<td class="center clickable" data-cs-idx="${n}" data-champ-nick="${esc(nick)}">${inner}</td>`;
                 }).join('')}
                 ${otherKeys.map(k => `<td>${esc(formatCellValue(k, r[k]))}</td>`).join('')}
               </tr>`;
@@ -856,6 +920,12 @@
           </table></div>
         </div>`;
 
+      el.querySelectorAll('[data-champ-team]').forEach(btn => {
+        btn.onclick = () => {
+          selectedChampTeam = btn.dataset.champTeam;
+          renderChampionship();
+        };
+      });
       el.querySelectorAll('[data-cs-idx]').forEach(td => {
         td.onclick = () => {
           const idx = Number(td.dataset.csIdx);
@@ -864,29 +934,45 @@
       });
     }
 
+    function getPlayerCsScore(nick, idx) {
+      const p = getPlayerRecord(nick);
+      if (!p) return null;
+      const item = extractPlayerSeries(p, ['combined_cs', 'cs_results', 'cs_history', 'cs'])
+        .find(x => toNum(x.label) === idx);
+      return item ? item.value : null;
+    }
+
     function openChampionshipRankingModal(idx, focusNick, rowsWithCs, rankKey, teamKey, nickKey, csNamesMap) {
       const ranked = rowsWithCs
-        .map(({ raw: r, csPlaces }) => ({
-          place: r[rankKey] ?? '',
-          team: r[teamKey] ?? '',
-          nick: r[nickKey] ?? '',
-          val: toNum(csPlaces[idx])
-        }))
+        .map(({ raw: r, csPlaces }) => {
+          const nick = r[nickKey] ?? '';
+          return {
+            place: r[rankKey] ?? '',
+            team: r[teamKey] ?? '',
+            nick,
+            val: toNum(csPlaces[idx]),
+            score: getPlayerCsScore(nick, idx)
+          };
+        })
         .sort((a, b) => (a.val ?? Infinity) - (b.val ?? Infinity));
 
       const csName = csNamesMap.get(idx);
       const title = csName ? `КС${idx} · ${csName}` : `КС${idx}`;
 
       openModal(`Рейтинг · ${title}`, `<div class="table-wrap"><table>
-        <thead><tr><th>М</th><th>Команда</th><th>Игрок</th><th class="num">${esc(title)}</th></tr></thead>
-        <tbody>${ranked.map(item => `
+        <thead><tr><th>М</th><th>Команда</th><th>Игрок</th><th class="center">КС${idx}</th><th class="num">Результат</th></tr></thead>
+        <tbody>${ranked.map(item => {
+          const pCls = placeClass(item.val);
+          const inner = item.val !== null ? `<span class="place-pill ${pCls}">${item.val}</span>` : '';
+          return `
           <tr class="${normNick(item.nick) === normNick(focusNick) ? 'row-highlight' : ''}">
-            <td class="col-rank-narrow ${placeClass(item.val)}">${esc(item.place)}</td>
+            <td class="col-rank-narrow">${esc(item.place)}</td>
             <td>${teamBadge(item.team)}</td>
             <td>${esc(item.nick)}</td>
-            <td class="num">${item.val === null ? '' : item.val}</td>
-          </tr>
-        `).join('')}</tbody>
+            <td class="center">${inner}</td>
+            <td class="num">${item.score === null ? '' : intStr(item.score)}</td>
+          </tr>`;
+        }).join('')}</tbody>
       </table></div>`);
     }
 
