@@ -275,6 +275,42 @@
     .modal { width: 100%; max-height: 86vh; overflow-y: auto; background: var(--bg-1); border-top: 1px solid var(--accent-2); border-radius: 18px 18px 0 0; padding: 14px; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .modal-close { background: var(--bg-2); border: 1px solid var(--border); color: var(--text); width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+
+    .nick-switcher { position: relative; display: inline-flex; align-items: center; }
+    .nick-trigger {
+      background: var(--bg-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 5px 10px; font-size: 18px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .nick-trigger-sm { font-size: 12px; padding: 5px 9px; font-weight: 700; color: var(--accent-2); }
+    .nick-menu {
+      display: none; position: fixed; z-index: 90; min-width: 170px;
+      background: var(--bg-1); border: 1px solid var(--accent-2); border-radius: 12px;
+      padding: 4px; box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+    }
+    .nick-menu.open { display: flex; flex-direction: column; gap: 2px; }
+    .nick-item {
+      background: none; border: none; color: var(--text); text-align: left;
+      padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .nick-item:hover, .nick-item.active { background: rgba(59, 130, 246, 0.28); color: #fff; }
+    .team-desc-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .norm-good { color: #86efac !important; font-weight: 800; }
+    .norm-low { color: #f9a8d4 !important; font-weight: 800; }
+    .bar-fill.norm-good { background: linear-gradient(90deg, #16a34a, #4ade80) !important; }
+    .bar-fill.norm-low { background: linear-gradient(90deg, #db2777, #f472b6) !important; }
+    .legs-detail { text-align: center; align-items: center; }
+    .match-list.bracket-upper { background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(96, 165, 250, 0.28); border-radius: 12px; padding: 8px; }
+    .match-list.bracket-lower { background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(192, 132, 252, 0.28); border-radius: 12px; padding: 8px; }
+    .lb-mode-switch {
+      position: fixed; bottom: 62px; left: 0; right: 0; z-index: 35;
+      display: none; justify-content: center; gap: 6px; padding: 6px 12px;
+      background: linear-gradient(180deg, rgba(6, 13, 31, 0), rgba(6, 13, 31, 0.95) 35%);
+    }
+    .lb-mode-switch.visible { display: flex; }
+    .lb-mode-btn { flex: 1; max-width: 180px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-2); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .lb-mode-btn.active { background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff; border-color: #93c5fd; }
+
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
   </style>
 </head>
@@ -307,6 +343,13 @@
     <section id="tab-team" class="section"></section>
   </main>
 
+  <div class="lb-mode-switch" id="lb-mode-switch">
+    <button class="lb-mode-btn active" data-lb-mode="boards">Лидерборды</button>
+    <button class="lb-mode-btn" data-lb-mode="cs">КС</button>
+    <button class="lb-mode-btn" data-lb-mode="chests">Сундуки</button>
+  </div>
+  <div class="nick-menu" id="global-nick-menu"></div>
+
   <div class="cup-mode-switch" id="cup-mode-switch">
     <button class="cup-mode-btn active" data-cup="cup">Кубок</button>
     <button class="cup-mode-btn" data-cup="reserve">Кубок дубля</button>
@@ -332,7 +375,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.15';
+    const APP_VERSION = 'v3.16';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -355,8 +398,12 @@
     let selectedCupRound = null;
     let selectedChampTeam = 'ALL';
     let selectedLbTeam = null;
+    let lbMode = 'boards'; // 'boards' | 'cs' | 'chests'
+    let lbTeamFilter = 'ALL'; // 'ALL' or team name
     let lbSortKey = null;
     let lbSortAsc = false;
+    let TEAMS_SETTINGS = null;
+    let teamSettingsMap = new Map();
 
     const toNum = (v) => {
       if (typeof v === 'number') return Number.isFinite(v) ? v : null;
@@ -489,6 +536,65 @@
       return (tgId && TELEGRAM_NICK_MAP[tgId]) ? TELEGRAM_NICK_MAP[tgId] : '';
     }
 
+
+    function getTeamSettings(teamName) {
+      if (!teamName) return null;
+      return teamSettingsMap.get(normNick(teamName)) || null;
+    }
+
+    function selectGlobalNick(nick) {
+      if (!nick) return;
+      selectedProfileNick = nick;
+      closeNickMenu();
+      updateHeaderBadge();
+      renderAll();
+    }
+
+    function updateHeaderBadge() {
+      const badge = document.getElementById('user-badge');
+      const nick = resolveCurrentNick();
+      if (!currentPlayerNicks.length) {
+        badge.innerHTML = currentTgId ? `ID ${esc(currentTgId)}` : 'Гость';
+        return;
+      }
+      if (currentPlayerNicks.length > 1) {
+        badge.innerHTML = `<button type="button" class="nick-trigger nick-trigger-sm" data-nick-dropdown="1">${esc(nick)} ▾</button>`;
+        bindNickDropdowns();
+      } else {
+        badge.textContent = nick;
+      }
+    }
+
+    function closeNickMenu() {
+      const menu = document.getElementById('global-nick-menu');
+      if (menu) menu.classList.remove('open');
+    }
+
+    function bindNickDropdowns() {
+      document.querySelectorAll('[data-nick-dropdown]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const menu = document.getElementById('global-nick-menu');
+          if (!currentPlayerNicks.length || currentPlayerNicks.length < 2) return;
+          const active = resolveCurrentNick();
+          menu.innerHTML = currentPlayerNicks.map(n =>
+            `<button type="button" class="nick-item ${n === active ? 'active' : ''}" data-pick-nick="${esc(n)}">${esc(n)}</button>`
+          ).join('');
+          const rect = btn.getBoundingClientRect();
+          menu.style.top = `${Math.min(window.innerHeight - 140, rect.bottom + 6)}px`;
+          menu.style.left = `${Math.max(8, Math.min(window.innerWidth - 185, rect.left))}px`;
+          menu.classList.add('open');
+          menu.querySelectorAll('[data-pick-nick]').forEach(item => {
+            item.onclick = (ev) => {
+              ev.stopPropagation();
+              selectGlobalNick(item.dataset.pickNick);
+            };
+          });
+        };
+      });
+    }
+    document.addEventListener('click', () => closeNickMenu());
+
     function getPlayerRecord(nick) {
       const players = Array.isArray(DB?.players) ? DB.players : [];
       const target = normNick(nick);
@@ -529,6 +635,7 @@
     }
 
     const CUP_META_URL = 'cup_metadata.json';
+    const TEAMS_SETTINGS_URL = './teams_settings.json';
     const PLAYERS_API_URL = 'https://signaldashboard.eugenspet.workers.dev';
     const PLAYERS_URL = './players.json'; // Используется только если PLAYERS_API_URL пустой
     const FALLBACK_TO_DEFAULT_NICK = false;
@@ -618,11 +725,19 @@
         } catch (_) {
           CUP_META = null;
         }
-        const nick = resolveCurrentNick();
-        const player = getPlayerRecord(nick) || { nickname: nick };
-        document.getElementById('user-badge').textContent = currentPlayerNicks.length
-          ? (player.nickname || nick)
-          : (currentTgId ? `ID ${currentTgId}` : 'Гость');
+        try {
+          const tsRes = await fetch(`${TEAMS_SETTINGS_URL}?t=${Date.now()}`, { cache: 'no-store' });
+          if (tsRes.ok) {
+            TEAMS_SETTINGS = await tsRes.json();
+            teamSettingsMap = new Map();
+            (TEAMS_SETTINGS?.teams || []).forEach(t => {
+              if (t?.name) teamSettingsMap.set(normNick(t.name), t);
+            });
+          }
+        } catch (_) {
+          TEAMS_SETTINGS = null;
+        }
+        updateHeaderBadge();
         const meta = DB.meta || {};
         document.getElementById('app-title').textContent = meta.season ? `Сезон ${meta.season}` : 'Сезон';
         const upd = meta.exported_at ? `Обновлено: ${meta.exported_at}` : 'Данные загружены';
@@ -852,13 +967,16 @@
       return out;
     }
 
-    function renderSeriesBlock(title, items, avgText, suffix, isKm, labelPrefix) {
+    function renderSeriesBlock(title, items, avgText, suffix, isKm, labelPrefix, normVal = null) {
       const maxVal = items.reduce((mx, x) => Math.max(mx, x.value || 0), 1);
+      const normNum = toNum(normVal);
+      const avgNum = toNum(avgText);
+      const avgCls = (normNum !== null && avgNum !== null) ? (avgNum >= normNum ? 'norm-good' : 'norm-low') : '';
       return `
         <div class="card">
           <div class="card-head">
             <div class="card-title">${esc(title)}</div>
-            <div class="card-avg">Ср.: ${esc(avgText)}</div>
+            <div class="card-avg ${avgCls}">Ср.: ${esc(avgText)}${normNum !== null ? ` (н: ${intStr(normNum)})` : ''}</div>
           </div>
           <div class="series-list">
             ${items.length ? items.map(x => {
@@ -880,12 +998,14 @@
               const pHtml = pVal !== null
                 ? `<span class="place-pill ${placeClass(pVal)}" style="min-width:24px;height:20px;font-size:11px;">${esc(pVal)}</span>`
                 : '';
+              const vNum = toNum(x.value);
+              const normCls = (normNum !== null && vNum !== null) ? (vNum >= normNum ? 'norm-good' : 'norm-low') : '';
               return `
                 <div class="series-row">
                   <div class="series-lbl">${esc(fullLbl)}</div>
                   <div class="series-place">${pHtml}</div>
-                  <div class="bar-track"><div class="bar-fill ${isKm ? 'km' : ''}" style="width:${pct}%"></div></div>
-                  <div class="series-val">${intStr(x.value)}${suffix}</div>
+                  <div class="bar-track"><div class="bar-fill ${isKm ? 'km' : ''} ${normCls}" style="width:${pct}%"></div></div>
+                  <div class="series-val ${normCls}">${intStr(x.value)}${suffix}</div>
                 </div>
               `;
             }).join('') : '<div class="brand-sub">Нет данных</div>'}
@@ -978,11 +1098,23 @@
         ? `${lbInfo.rank} место`
         : '—';
 
+      const tSettings = getTeamSettings(pTeam);
+      const teamDesc = tSettings?.description ? `<div class="team-desc-sub">${esc(tSettings.description)}${tSettings.division ? ` · див. ${esc(tSettings.division)}` : ''}</div>` : '';
+      const normCs = tSettings ? toNum(tSettings.norm_cs) : null;
+      const normKm = tSettings ? toNum(tSettings.norm_km) : null;
+      const canSwitchNick = currentPlayerNicks.length > 1 && currentPlayerNicks.some(n => normNick(n) === normNick(pNick));
+      const nickHeading = canSwitchNick
+        ? `<div class="nick-switcher"><button type="button" class="nick-trigger" data-nick-dropdown="1">${esc(pNick)} ▾</button></div>`
+        : `<div style="font-size:20px;font-weight:800;">${esc(pNick)}</div>`;
+
       return `
         <div class="profile-sticky">
           <div class="card" style="margin-bottom:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <div style="font-size:20px;font-weight:800;">${esc(pNick)}</div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                ${nickHeading}
+                ${teamDesc}
+              </div>
               ${teamBadge(pTeam)}
             </div>
           </div>
@@ -991,8 +1123,8 @@
             <div class="kpi"><div class="kpi-label">Чемпионат (место / очки)</div><div class="kpi-val">${esc(champInfo.rank)} / ${esc(champInfo.points)}</div></div>
           </div>
         </div>
-        ${renderSeriesBlock('Результаты КС', csSeries, avgCsText, '', false, 'кс')}
-        ${renderSeriesBlock('Сундуки', kmSeries, avgKmText, ' км', true, 'сундук')}
+        ${renderSeriesBlock('Результаты КС', csSeries, avgCsText, '', false, 'кс', normCs)}
+        ${renderSeriesBlock('Сундуки', kmSeries, avgKmText, ' км', true, 'сундук', normKm)}
         ${renderCupHistoryCard('Результаты в кубке', cupGames, 'card-cup-main', '')}
         ${reserveGames.length ? renderCupHistoryCard('Результаты в кубке дубля', reserveGames, 'card-cup-reserve', 'card-title-reserve') : ''}`;
     }
@@ -1020,19 +1152,8 @@
         return;
       }
       const activeNick = resolveCurrentNick();
-      const switcherHtml = currentPlayerNicks.length > 1
-        ? `<div class="chips" id="profile-nicks-chips">${currentPlayerNicks.map(n => `
-            <button class="chip ${n === activeNick ? 'active' : ''}" data-profile-nick="${esc(n)}">${esc(n)}</button>
-          `).join('')}</div>`
-        : '';
-      el.innerHTML = `${switcherHtml}${buildProfileHtml(activeNick)}`;
-      el.querySelectorAll('[data-profile-nick]').forEach(btn => {
-        btn.onclick = () => {
-          selectedProfileNick = btn.dataset.profileNick;
-          document.getElementById('user-badge').textContent = selectedProfileNick;
-          renderProfile();
-        };
-      });
+      el.innerHTML = buildProfileHtml(activeNick);
+      bindNickDropdowns();
     }
 
     function getTeamCsLabels() {
@@ -1331,12 +1452,13 @@
         `).join('')}</div>
         ${sortedBlocks.map(block => {
           const title = block.shortName || block.bracketName || block.rawName;
+          const bCls = block.bracket === 'upper' ? 'bracket-upper' : (block.bracket === 'lower' ? 'bracket-lower' : '');
           const body = block.matches.length
             ? block.matches.map(m => renderMatchRow({ ...m, isTwoLegs: m.isTwoLegs || block.gamesPerMatch === 2 }, myNick)).join('')
             : `<div class="card empty">Матчи ещё не сформированы</div>`;
           return `
             <div class="bracket-title">${esc(title)}</div>
-            <div class="match-list">${body}</div>
+            <div class="match-list ${bCls}">${body}</div>
           `;
         }).join('')}`;
 
@@ -1350,6 +1472,255 @@
     }
 
     function renderLeaderboards() {
+      const el = document.getElementById('tab-leaderboards');
+      if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
+      const groups = getLeaderboardGroups();
+      if (!groups.length) { el.innerHTML = `<div class="card empty">В JSON отсутствует раздел "leaderboards"</div>`; return; }
+
+      const nick = resolveCurrentNick();
+      const players = Array.isArray(DB?.players) ? DB.players : [];
+      const teamNames = groups.map(g => g.name);
+
+      if (lbMode === 'cs' || lbMode === 'chests') {
+        const isCs = lbMode === 'cs';
+        const teamFilterChips = `
+          <div class="sticky-filter-bar">
+            <div class="chips">
+              <button class="chip ${lbTeamFilter === 'ALL' ? 'active' : ''}" data-lb-filter="ALL">Все</button>
+              ${teamNames.map(t => {
+                const active = lbTeamFilter === t;
+                const st = getTeamStyle(t);
+                const extra = active ? '' : `style="background:${st.bg};color:${st.fg};border-color:${st.border};"`;
+                return `<button class="chip ${active ? 'active' : ''}" ${extra} data-lb-filter="${esc(t)}">${esc(t)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+
+        let rows = players
+          .map(p => {
+            const pNick = p.nickname || p.name || '';
+            const pTeam = p.current_team || p.team || findPlayerInLeaderboards(pNick).team || '';
+            const series = extractPlayerSeries(p, isCs ? ['combined_cs', 'cs_results', 'cs_history', 'cs'] : ['combined_km', 'chest_results', 'chests', 'km_history']);
+            const vals = series.map(x => toNum(x.value)).filter(v => v !== null);
+            const sumVal = vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+            const avgVal = vals.length ? (sumVal / vals.length) : null;
+            return { team: pTeam, nick: pNick, sumVal, avgVal };
+          })
+          .filter(r => r.nick && (lbTeamFilter === 'ALL' || normNick(r.team) === normNick(lbTeamFilter)));
+
+        const sortKey = lbSortKey || (isCs ? 'avgVal' : 'sumVal');
+        rows.sort((a, b) => {
+          if (sortKey === 'team') return lbSortAsc ? String(a.team).localeCompare(String(b.team)) : String(b.team).localeCompare(String(a.team));
+          if (sortKey === 'nick') return lbSortAsc ? String(a.nick).localeCompare(String(b.nick)) : String(b.nick).localeCompare(String(a.nick));
+          const na = a[sortKey] ?? -Infinity;
+          const nb = b[sortKey] ?? -Infinity;
+          return lbSortAsc ? na - nb : nb - na;
+        });
+
+        const arrow = (k) => lbSortKey === k ? (lbSortAsc ? ' ↑' : ' ↓') : '';
+        const headHtml = isCs
+          ? `<thead><tr>
+              <th class="sortable" data-lb-sort="team">Команда${arrow('team')}</th>
+              <th class="sticky-nick sortable" data-lb-sort="nick">Игрок${arrow('nick')}</th>
+              <th class="num sortable" data-lb-sort="avgVal">Ср. КС${arrow('avgVal')}</th>
+            </tr></thead>`
+          : `<thead><tr>
+              <th class="sortable" data-lb-sort="team">Команда${arrow('team')}</th>
+              <th class="sticky-nick sortable" data-lb-sort="nick">Игрок${arrow('nick')}</th>
+              <th class="num sortable" data-lb-sort="sumVal">Сумма сундуков${arrow('sumVal')}</th>
+              <th class="num sortable" data-lb-sort="avgVal">Средний сундук${arrow('avgVal')}</th>
+            </tr></thead>`;
+
+        el.innerHTML = `${teamFilterChips}
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px;">${isCs ? 'Средний КС по игрокам' : 'Сундуки по игрокам'}</div>
+            <div class="sticky-head-table-wrap"><table>${headHtml}<tbody>
+              ${rows.map(r => {
+                const ts = getTeamSettings(r.team);
+                const normCs = ts ? toNum(ts.norm_cs) : null;
+                const normKm = ts ? toNum(ts.norm_km) : null;
+                const avgCls = isCs
+                  ? ((normCs !== null && r.avgVal !== null) ? (r.avgVal >= normCs ? 'norm-good' : 'norm-low') : '')
+                  : ((normKm !== null && r.avgVal !== null) ? (r.avgVal >= normKm ? 'norm-good' : 'norm-low') : '');
+                const isMe = normNick(r.nick) === normNick(nick);
+                return `<tr class="clickable ${isMe ? 'row-highlight' : ''}" data-lb-nick="${esc(r.nick)}">
+                  <td>${teamBadge(r.team)}</td>
+                  <td class="sticky-nick">${esc(r.nick)}</td>
+                  ${isCs
+                    ? `<td class="num ${avgCls}">${r.avgVal === null ? '—' : intStr(r.avgVal)}</td>`
+                    : `<td class="num">${r.sumVal === null ? '—' : `${intStr(r.sumVal)} км`}</td><td class="num ${avgCls}">${r.avgVal === null ? '—' : `${intStr(r.avgVal)} км`}</td>`
+                  }
+                </tr>`;
+              }).join('')}
+            </tbody></table></div>
+          </div>`;
+
+        el.querySelectorAll('[data-lb-filter]').forEach(btn => {
+          btn.onclick = () => { lbTeamFilter = btn.dataset.lbFilter; renderLeaderboards(); };
+        });
+        el.querySelectorAll('[data-lb-sort]').forEach(th => {
+          th.onclick = () => {
+            const k = th.dataset.lbSort;
+            if (lbSortKey === k) lbSortAsc = !lbSortAsc;
+            else { lbSortKey = k; lbSortAsc = false; }
+            renderLeaderboards();
+          };
+        });
+        el.querySelectorAll('[data-lb-nick]').forEach(tr => {
+          tr.onclick = () => {
+            const pNick = tr.dataset.lbNick;
+            if (pNick) openModal(`Профиль · ${pNick}`, buildProfileHtml(pNick));
+          };
+        });
+        return;
+      }
+
+      const pTeam = getPlayerRecord(nick)?.current_team || getPlayerRecord(nick)?.team || findPlayerInLeaderboards(nick).team || '';
+      if (!selectedLbTeam || !groups.some(g => g.name === selectedLbTeam)) {
+        const found = groups.find(g => g.name.toLowerCase().includes(String(pTeam).toLowerCase()));
+        selectedLbTeam = (found || groups[0]).name;
+      }
+      const activeGroup = groups.find(g => g.name === selectedLbTeam) || groups[0];
+      const activeSettings = getTeamSettings(activeGroup.name);
+      const normCs = activeSettings ? toNum(activeSettings.norm_cs) : null;
+      const normKm = activeSettings ? toNum(activeSettings.norm_km) : null;
+      const baseRows = Array.isArray(activeGroup.rows) ? [...activeGroup.rows] : [];
+      const rawCols = [];
+      baseRows.forEach(r => Object.keys(r).forEach(k => { if (!rawCols.includes(k)) rawCols.push(k); }));
+      const cols = rawCols.filter(k => !/^season$|^сезон$|^team$|^current_team$|^team_name$/i.test(k));
+      const nickKey = cols.find(k => /^(nickname|player|name|nick)$/i.test(k)) || cols[0];
+      const rankKey = cols.find(k => /^(rank|place|pos|position)$/i.test(k));
+
+      const allCsSet = new Set();
+      const allKmSet = new Set();
+      const rowDetailsMap = new Map();
+      baseRows.forEach(r => {
+        const rNick = r.nickname || r.player || r.name || '';
+        const p = getPlayerRecord(rNick);
+        const csMap = new Map();
+        const kmMap = new Map();
+        if (p) {
+          extractPlayerSeries(p, ['combined_cs', 'cs_results', 'cs_history', 'cs']).forEach(x => {
+            const n = toNum(x.label);
+            if (n !== null && x.value !== null) { csMap.set(n, x.value); allCsSet.add(n); }
+          });
+          extractPlayerSeries(p, ['combined_km', 'chest_results', 'chests', 'km_history']).forEach(x => {
+            const n = toNum(x.label);
+            if (n !== null && x.value !== null) { kmMap.set(n, x.value); allKmSet.add(n); }
+          });
+        }
+        const csVals = [...csMap.values()];
+        const kmVals = [...kmMap.values()];
+        const csKeys = [...csMap.keys()].sort((a, b) => a - b);
+        rowDetailsMap.set(normNick(rNick), {
+          csMap, kmMap,
+          avgCs: csVals.length ? avg(csVals) : null,
+          avgKm: kmVals.length ? avg(kmVals) : null,
+          minCs: csKeys.length ? csKeys[0] : null,
+          maxCs: csKeys.length ? csKeys[csKeys.length - 1] : null
+        });
+      });
+      const csCols = [...allCsSet].sort((a, b) => a - b);
+      const kmCols = [...allKmSet].sort((a, b) => a - b);
+
+      let rows = baseRows;
+      let sortNote = 'По умолчанию';
+      if (lbSortKey && cols.includes(lbSortKey)) {
+        rows = [...baseRows].sort((a, b) => {
+          const na = toNum(a[lbSortKey]);
+          const nb = toNum(b[lbSortKey]);
+          if (na !== null && nb !== null) return lbSortAsc ? na - nb : nb - na;
+          return lbSortAsc ? String(a[lbSortKey] ?? '').localeCompare(String(b[lbSortKey] ?? '')) : String(b[lbSortKey] ?? '').localeCompare(String(a[lbSortKey] ?? ''));
+        });
+        sortNote = `${translateHeader(lbSortKey)} (${lbSortAsc ? '↑' : '↓'})`;
+      }
+
+      el.innerHTML = `
+        <div class="sticky-filter-bar">
+          <div class="chips">${groups.map(g => {
+            const active = g.name === selectedLbTeam;
+            const st = getTeamStyle(g.name);
+            const extra = active ? '' : `style="background:${st.bg};color:${st.fg};border-color:${st.border};"`;
+            return `<button class="chip ${active ? 'active' : ''}" ${extra} data-lb="${esc(g.name)}">${esc(g.name)}</button>`;
+          }).join('')}</div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" style="display:flex;align-items:center;gap:8px;"><span>Лидерборд</span>${teamBadge(activeGroup.name)}</div>
+            <div class="brand-sub">Сортировка: <strong>${esc(sortNote)}</strong></div>
+          </div>
+          <div class="sticky-head-table-wrap"><table>
+            <thead><tr>
+              ${cols.map(c => {
+                const isNick = c === nickKey;
+                const isRank = c === rankKey;
+                const cls = `${isNick ? 'sticky-nick' : ''} ${isRank ? 'col-rank-narrow' : ''} sortable`;
+                const arrow = lbSortKey === c ? (lbSortAsc ? ' ↑' : ' ↓') : '';
+                return `<th class="${cls}" data-sort-key="${esc(c)}">${esc(translateHeader(c))}${arrow}</th>`;
+              }).join('')}
+              <th class="center">Ср. КС</th>
+              <th class="center">Ср. С</th>
+              ${csCols.map(n => `<th class="center">КС${n}</th>`).join('')}
+              ${kmCols.map(n => `<th class="center">С${n}</th>`).join('')}
+            </tr></thead>
+            <tbody>${rows.length ? rows.map(r => {
+              const rNick = r.nickname || r.player || r.name || '';
+              const det = rowDetailsMap.get(normNick(rNick)) || { csMap: new Map(), kmMap: new Map(), avgCs: null, avgKm: null, minCs: null, maxCs: null };
+              const avgCsCls = (normCs !== null && det.avgCs !== null) ? (det.avgCs >= normCs ? 'norm-good' : 'norm-low') : '';
+              const avgKmCls = (normKm !== null && det.avgKm !== null) ? (det.avgKm >= normKm ? 'norm-good' : 'norm-low') : '';
+              return `<tr class="clickable ${normNick(rNick) === normNick(nick) ? 'row-highlight' : ''}" data-lb-nick="${esc(rNick)}">
+                ${cols.map(c => {
+                  const isNick = c === nickKey;
+                  const isRank = c === rankKey;
+                  const cls = `${isNick ? 'sticky-nick' : ''} ${isRank ? 'col-rank-narrow' : ''}`;
+                  return `<td class="${cls}">${esc(formatCellValue(c, r[c]))}</td>`;
+                }).join('')}
+                <td class="center ${avgCsCls}">${det.avgCs === null ? '—' : intStr(det.avgCs)}</td>
+                <td class="center ${avgKmCls}">${det.avgKm === null ? '—' : `${intStr(det.avgKm)} км`}</td>
+                ${csCols.map(n => {
+                  if (det.csMap.has(n)) {
+                    const val = det.csMap.get(n);
+                    const cls = normCs !== null ? (val >= normCs ? 'norm-good' : 'norm-low') : '';
+                    return `<td class="center ${cls}">${Math.floor(val / 1000)}к</td>`;
+                  }
+                  if (det.minCs !== null && det.maxCs !== null && n > det.minCs && n < det.maxCs) {
+                    return `<td class="center"><span class="lb-miss" title="пропуск кс">✕</span></td>`;
+                  }
+                  return `<td class="center"></td>`;
+                }).join('')}
+                ${kmCols.map(n => {
+                  if (det.kmMap.has(n)) {
+                    const val = det.kmMap.get(n);
+                    const cls = normKm !== null ? (val >= normKm ? 'norm-good' : 'norm-low') : '';
+                    return `<td class="center ${cls}">${intStr(val)}км</td>`;
+                  }
+                  return `<td class="center"></td>`;
+                }).join('')}
+              </tr>`;
+            }).join('') : '<tr><td class="center">Нет записей</td></tr>'}</tbody>
+          </table></div>
+        </div>`;
+
+      el.querySelectorAll('[data-lb]').forEach(btn => {
+        btn.onclick = () => { selectedLbTeam = btn.dataset.lb; lbSortKey = null; renderLeaderboards(); };
+      });
+      el.querySelectorAll('[data-sort-key]').forEach(th => {
+        th.onclick = () => {
+          const key = th.dataset.sortKey;
+          if (lbSortKey === key) lbSortAsc = !lbSortAsc;
+          else { lbSortKey = key; lbSortAsc = false; }
+          renderLeaderboards();
+        };
+      });
+      el.querySelectorAll('[data-lb-nick]').forEach(tr => {
+        tr.onclick = () => {
+          const pNick = tr.dataset.lbNick;
+          if (pNick) openModal(`Профиль · ${pNick}`, buildProfileHtml(pNick));
+        };
+      });
+    }
+    function _unused_renderLeaderboards() {
       const el = document.getElementById('tab-leaderboards');
       if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
       const groups = getLeaderboardGroups();
@@ -1605,10 +1976,20 @@
       document.getElementById(`tab-${tab}`).classList.add('active');
       document.querySelector(`.nav-btn[data-tab="${tab}"]`).classList.add('active');
       document.getElementById('cup-mode-switch').classList.toggle('visible', tab === 'cup');
+      document.getElementById('lb-mode-switch').classList.toggle('visible', tab === 'leaderboards');
       if (tab === 'cup') renderCup();
     }
 
     document.querySelectorAll('.nav-btn').forEach(btn => { btn.onclick = () => switchTab(btn.dataset.tab); });
+    document.querySelectorAll('.lb-mode-btn').forEach(btn => {
+      btn.onclick = () => {
+        lbMode = btn.dataset.lbMode;
+        lbSortKey = null;
+        lbSortAsc = false;
+        document.querySelectorAll('.lb-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.lbMode === lbMode));
+        renderLeaderboards();
+      };
+    });
     document.querySelectorAll('.cup-mode-btn').forEach(btn => {
       btn.onclick = () => {
         cupMode = btn.dataset.cup; selectedCupRound = null;
