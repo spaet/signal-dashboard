@@ -1,0 +1,33 @@
+{
+  "season": 67,
+  "teams": [
+    {
+      "name": "SG1",
+      "description": "Signal 🔥",
+      "division": 1,
+      "norm_km": 100,
+      "norm_cs": 35000
+    },
+    {
+      "name": "SG2",
+      "description": "Signal 🔝",
+      "division": 1,
+      "norm_km": 100,
+      "norm_cs": 30000
+    },
+    {
+      "name": "SG3",
+      "description": "Signal 🚩",
+      "division": 2,
+      "norm_km": 100,
+      "norm_cs": 25000
+    },
+    {
+      "name": "SG4",
+      "description": "Signal 🏅",
+      "division": 3,
+      "norm_km": 100,
+      "norm_cs": 20000
+    }
+  ]
+}
