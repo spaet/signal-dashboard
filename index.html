@@ -284,7 +284,7 @@
       <div class="brand-title" id="app-title">Сезон</div>
       <div class="brand-sub" id="app-meta">Загрузка dashboard_data.json...</div>
     </div>
-    <div class="user-pill" id="user-badge">Markisь</div>
+    <div class="user-pill" id="user-badge">Гость</div>
   </header>
 
   <div class="error-banner" id="error-banner">
@@ -332,10 +332,10 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.12';
+    const APP_VERSION = 'v3.15';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
-    const DEFAULT_NICK = 'Markisь';
+    const DEFAULT_NICK = '';
 
     const TEAM_PALETTE = [
       { bg: 'rgba(37, 99, 235, 0.34)', fg: '#dbeafe', border: 'rgba(96, 165, 250, 0.65)' },
@@ -486,7 +486,7 @@
       if (selectedProfileNick) return selectedProfileNick;
       if (currentPlayerNicks.length) return currentPlayerNicks[0];
       const tgId = getTelegramUserId();
-      return (tgId && TELEGRAM_NICK_MAP[tgId]) ? TELEGRAM_NICK_MAP[tgId] : DEFAULT_NICK;
+      return (tgId && TELEGRAM_NICK_MAP[tgId]) ? TELEGRAM_NICK_MAP[tgId] : '';
     }
 
     function getPlayerRecord(nick) {
@@ -529,7 +529,9 @@
     }
 
     const CUP_META_URL = 'cup_metadata.json';
-    const PLAYERS_URL = './players.json';
+    const PLAYERS_API_URL = 'https://signaldashboard.eugenspet.workers.dev';
+    const PLAYERS_URL = './players.json'; // Используется только если PLAYERS_API_URL пустой
+    const FALLBACK_TO_DEFAULT_NICK = false;
     const TELEGRAM_BOT_URL = 'https://t.me/SignalHCR';
     let CUP_META = null;
     let cupMetaIndex = { cup: [], double_cup: [] };
@@ -563,18 +565,47 @@
       }
       currentTgId = getTelegramUserId();
       try {
-        const [res, playersRes] = await Promise.all([
-          fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' }),
-          fetch(`${PLAYERS_URL}?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null)
-        ]);
+        const fetchWithTimeout = async (url, ms = 4500) => {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), ms);
+          try {
+            return await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+          } finally {
+            clearTimeout(timer);
+          }
+        };
+
+        const res = await fetchWithTimeout(`${DATA_URL}?t=${Date.now()}`, 8000);
         if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
         DB = await res.json();
-        if (playersRes && playersRes.ok) {
-          PLAYERS_MAP = normalizePlayersMap(await playersRes.json());
-        } else {
-          PLAYERS_MAP = {};
+
+        currentPlayerNicks = [];
+        PLAYERS_MAP = {};
+        if (PLAYERS_API_URL && currentTgId) {
+          try {
+            const sep = PLAYERS_API_URL.includes('?') ? '&' : '?';
+            const apiRes = await fetchWithTimeout(`${PLAYERS_API_URL}${sep}tg_id=${encodeURIComponent(currentTgId)}`, 4500);
+            if (apiRes && apiRes.ok) {
+              const payload = await apiRes.json();
+              const nicks = Array.isArray(payload)
+                ? payload
+                : (Array.isArray(payload?.nicks) ? payload.nicks : (payload?.nickname ? [payload.nickname] : []));
+              const clean = nicks.map(x => String(x || '').trim()).filter(Boolean);
+              if (clean.length) {
+                PLAYERS_MAP[currentTgId] = clean;
+                currentPlayerNicks = clean;
+              }
+            }
+          } catch (_) {
+            // Воркер недоступен: сработает фолбэк на DEFAULT_NICK
+          }
+        } else if (!PLAYERS_API_URL) {
+          const playersRes = await fetchWithTimeout(`${PLAYERS_URL}?t=${Date.now()}`, 4500).catch(() => null);
+          if (playersRes && playersRes.ok) {
+            PLAYERS_MAP = normalizePlayersMap(await playersRes.json());
+            currentPlayerNicks = currentTgId ? (PLAYERS_MAP[currentTgId] || []) : [];
+          }
         }
-        currentPlayerNicks = currentTgId ? (PLAYERS_MAP[currentTgId] || []) : [];
         if (selectedProfileNick && !currentPlayerNicks.includes(selectedProfileNick)) {
           selectedProfileNick = null;
         }
