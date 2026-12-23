@@ -331,6 +331,20 @@
     .chip-fill.norm-low { background: #ec4899 !important; }
     .demo-ghost { opacity: 0.55; pointer-events: none; user-select: none; }
 
+
+    .inactive-player { color: #7e93bd !important; text-decoration: line-through; opacity: 0.72; }
+    .team-desc-big { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.25; }
+    .team-div-small { font-size: 11px; color: var(--muted); line-height: 1.2; }
+    .team-card-desc-big { font-size: 12px; font-weight: 800; color: #ffffff; line-height: 1.2; }
+    .team-card-div-small { font-size: 10px; color: rgba(255,255,255,0.78); line-height: 1.2; }
+    .teams-grid.single-team { grid-template-columns: minmax(0, 1fr); }
+    .toggle-inactive-btn {
+      background: var(--bg-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
+    }
+    .toggle-inactive-btn.active { background: rgba(148, 163, 184, 0.25); color: #fff; border-color: #94a3b8; }
+
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
   </style>
 </head>
@@ -340,7 +354,7 @@
       <div class="brand-title" id="app-title">Сезон</div>
       <div class="brand-sub" id="app-meta">Загрузка dashboard_data.json...</div>
     </div>
-    <div class="user-pill" id="user-badge">Гость</div>
+    <div style="display:flex;align-items:center;gap:6px;"><button type="button" class="toggle-inactive-btn" id="toggle-inactive-btn" title="Показывать неактивных игроков">Неактив.</button><div class="user-pill" id="user-badge">Гость</div></div>
   </header>
 
   <div class="error-banner" id="error-banner">
@@ -395,7 +409,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.17';
+    const APP_VERSION = 'v3.18';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -417,6 +431,8 @@
     let cupMode = 'cup';
     let selectedCupRound = null;
     let selectedChampTeam = 'ALL';
+    let selectedTeamTab = 'ALL';
+    let showInactivePlayers = false;
     let selectedLbTeam = null;
     let lbMode = 'boards'; // 'boards' | 'cs' | 'chests'
     let lbTeamFilter = 'ALL'; // 'ALL' or team name
@@ -617,6 +633,25 @@
       });
     }
     document.addEventListener('click', () => closeNickMenu());
+
+
+    function isPlayerInactive(nick, rowOrPlayer = null) {
+      const p = rowOrPlayer || getPlayerRecord(nick);
+      if (p) {
+        if (p.is_active === false || p.active === false || p.inactive === true || p.left_team === true) return true;
+        const st = String(p.status || p.state || '').toLowerCase();
+        if (/inactive|left|removed|bench|неактив|выбыл|ушёл|ушел/.test(st)) return true;
+      }
+      if (rowOrPlayer && typeof rowOrPlayer === 'object') {
+        if (rowOrPlayer.is_active === false || rowOrPlayer.active === false || rowOrPlayer.inactive === true) return true;
+        const st = String(rowOrPlayer.status || rowOrPlayer.state || '').toLowerCase();
+        if (/inactive|left|removed|bench|неактив|выбыл|ушёл|ушел/.test(st)) return true;
+      }
+      const inLb = findPlayerInLeaderboards(nick).rank !== '—';
+      const inCh = findPlayerInChampionship(nick).rank !== '—';
+      if (!inLb && !inCh && DB?.players?.length) return true;
+      return false;
+    }
 
     function getPlayerRecord(nick) {
       const players = Array.isArray(DB?.players) ? DB.players : [];
@@ -1127,10 +1162,12 @@
         : '—';
 
       const tSettings = getTeamSettings(pTeam);
-      const divLine = tSettings?.division ? `<div class="team-meta-sub">Дивизион ${esc(tSettings.division)}</div>` : '';
-      const descLine = tSettings?.description ? `<div class="team-meta-sub">${esc(tSettings.description)}</div>` : '';
+      const descLine = tSettings?.description ? `<div class="team-desc-big">${esc(tSettings.description)}</div>` : '';
+      const divLine = tSettings?.division ? `<div class="team-div-small">див. ${esc(tSettings.division)}</div>` : '';
       const normCs = tSettings ? toNum(tSettings.norm_cs) : null;
       const normKm = tSettings ? toNum(tSettings.norm_km) : null;
+      const lbLabel = pTeam ? `Лидерборд в ${pTeam}` : 'Лидерборд';
+      const avgKmCls = (normKm !== null && avgChest !== null) ? (avgChest >= normKm ? 'norm-good' : 'norm-low') : '';
 
       return `
         <div class="profile-sticky">
@@ -1139,18 +1176,18 @@
               <div style="font-size:20px;font-weight:800;">${esc(pNick)}</div>
               <div class="profile-team-col">
                 ${teamBadge(pTeam)}
-                ${divLine}
                 ${descLine}
+                ${divLine}
               </div>
             </div>
           </div>
           <div class="kpi-grid" style="margin-bottom:0;">
-            <div class="kpi"><div class="kpi-label">Лидерборд</div><div class="kpi-val">${esc(lbRankText)}</div></div>
+            <div class="kpi"><div class="kpi-label">${esc(lbLabel)}</div><div class="kpi-val">${esc(lbRankText)}</div></div>
             <div class="kpi"><div class="kpi-label">Чемпионат (место / очки)</div><div class="kpi-val">${esc(champInfo.rank)} / ${esc(champInfo.points)}</div></div>
           </div>
         </div>
         ${renderSeriesBlock('Результаты КС', csSeries, avgCsText, '', false, 'кс', normCs)}
-        ${renderSeriesBlock('Сундуки', kmSeries, avgKmText, ' км', true, 'сундук', normKm)}
+        ${renderSeriesBlock('Сундуки', kmSeries, avgKmText, ' км', true, 'сундук', normKm).replace('<div class="card-avg ', `<div class="card-avg ${avgKmCls} `)}
         ${renderCupHistoryCard('Результаты в кубке', cupGames, 'card-cup-main', '')}
         ${reserveGames.length ? renderCupHistoryCard('Результаты в кубке дубля', reserveGames, 'card-cup-reserve', 'card-title-reserve') : ''}`;
     }
@@ -1273,9 +1310,12 @@
       if (selectedChampTeam !== 'ALL' && !uniqueTeams.includes(selectedChampTeam)) {
         selectedChampTeam = 'ALL';
       }
-      const filteredRows = selectedChampTeam === 'ALL'
-        ? rowsWithCs
-        : rowsWithCs.filter(({ raw: r }) => String(r[teamKey] || '').trim() === selectedChampTeam);
+      const filteredRows = rowsWithCs.filter(({ raw: r }) => {
+        const rNick = r[nickKey] || '';
+        if (!showInactivePlayers && isPlayerInactive(rNick, r)) return false;
+        if (selectedChampTeam !== 'ALL' && String(r[teamKey] || '').trim() !== selectedChampTeam) return false;
+        return true;
+      });
 
       el.innerHTML = `
         <div class="sticky-filter-bar">
@@ -1306,7 +1346,7 @@
               return `<tr class="${isMe ? 'row-highlight' : ''}">
                 <td class="col-rank-narrow">${esc(r[rankKey] ?? '')}</td>
                 <td class="col-team-narrow">${teamBadge(r[teamKey])}</td>
-                <td class="sticky-nick clickable" data-champ-profile="${esc(nick)}">${esc(nick)}</td>
+                <td class="sticky-nick clickable ${isPlayerInactive(nick, r) ? 'inactive-player' : ''}" data-champ-profile="${esc(nick)}">${esc(nick)}</td>
                 ${pointsKey ? `<td>${esc(formatCellValue(pointsKey, r[pointsKey]))}</td>` : ''}
                 ${csNums.map(n => {
                   const val = csPlaces[n] ?? '';
@@ -1538,7 +1578,7 @@
             const avgVal = vals.length ? (sumVal / vals.length) : null;
             return { team: pTeam, nick: pNick, sumVal, avgVal };
           })
-          .filter(r => r.nick && (lbTeamFilter === 'ALL' || normNick(r.team) === normNick(lbTeamFilter)));
+          .filter(r => r.nick && (showInactivePlayers || !isPlayerInactive(r.nick)) && (lbTeamFilter === 'ALL' || normNick(r.team) === normNick(lbTeamFilter)));
 
         const sortKey = lbSortKey || (isCs ? 'avgVal' : 'sumVal');
         rows.sort((a, b) => {
@@ -1559,8 +1599,8 @@
           : `<thead><tr>
               <th class="sortable" data-lb-sort="team">Команда${arrow('team')}</th>
               <th class="sticky-nick sortable" data-lb-sort="nick">Игрок${arrow('nick')}</th>
-              <th class="num sortable" data-lb-sort="sumVal">Сумма сундуков${arrow('sumVal')}</th>
-              <th class="num sortable" data-lb-sort="avgVal">Средний сундук${arrow('avgVal')}</th>
+              <th class="num sortable" data-lb-sort="sumVal">Сумма км${arrow('sumVal')}</th>
+              <th class="num sortable" data-lb-sort="avgVal">Ср. км${arrow('avgVal')}</th>
             </tr></thead>`;
 
         el.innerHTML = `${teamFilterChips}
@@ -1577,7 +1617,7 @@
                 const isMe = normNick(r.nick) === normNick(nick);
                 return `<tr class="clickable ${isMe ? 'row-highlight' : ''}" data-lb-nick="${esc(r.nick)}">
                   <td>${teamBadge(r.team)}</td>
-                  <td class="sticky-nick">${esc(r.nick)}</td>
+                  <td class="sticky-nick ${isPlayerInactive(r.nick) ? 'inactive-player' : ''}">${esc(r.nick)}</td>
                   ${isCs
                     ? `<td class="num ${avgCls}">${r.avgVal === null ? '—' : intStr(r.avgVal)}</td>`
                     : `<td class="num">${r.sumVal === null ? '—' : `${intStr(r.sumVal)} км`}</td><td class="num ${avgCls}">${r.avgVal === null ? '—' : `${intStr(r.avgVal)} км`}</td>`
@@ -1655,7 +1695,10 @@
       const csCols = [...allCsSet].sort((a, b) => a - b);
       const kmCols = [...allKmSet].sort((a, b) => a - b);
 
-      let rows = baseRows;
+      let rows = baseRows.filter(r => {
+        const rNick = r.nickname || r.player || r.name || '';
+        return showInactivePlayers || !isPlayerInactive(rNick, r);
+      });
       let sortNote = 'По умолчанию';
       if (lbSortKey && cols.includes(lbSortKey)) {
         rows = [...baseRows].sort((a, b) => {
@@ -1691,9 +1734,9 @@
                 return `<th class="${cls}" data-sort-key="${esc(c)}">${esc(translateHeader(c))}${arrow}</th>`;
               }).join('')}
               <th class="center">Ср. КС</th>
-              <th class="center">Ср. С</th>
+              <th class="center">Ср. км</th>
               ${csCols.map(n => `<th class="center">КС${n}</th>`).join('')}
-              ${kmCols.map(n => `<th class="center">С${n}</th>`).join('')}
+              ${kmCols.map(n => `<th class="center">км${n}</th>`).join('')}
             </tr></thead>
             <tbody>${rows.length ? rows.map(r => {
               const rNick = r.nickname || r.player || r.name || '';
@@ -1924,23 +1967,39 @@
         return 'chest-mid';
       };
 
+      if (selectedTeamTab !== 'ALL' && !teamStats.some(x => x.team === selectedTeamTab)) {
+        selectedTeamTab = 'ALL';
+      }
+      const visibleTeams = selectedTeamTab === 'ALL'
+        ? teamStats
+        : teamStats.filter(x => x.team === selectedTeamTab);
+
       el.innerHTML = `
-        <div class="teams-grid">
-          ${teamStats.map((t) => {
+        <div class="sticky-filter-bar">
+          <div class="chips" id="team-tab-chips">
+            <button class="chip ${selectedTeamTab === 'ALL' ? 'active' : ''}" data-team-filter="ALL">Все</button>
+            ${teamStats.map(t => {
+              const active = selectedTeamTab === t.team;
+              const st = getTeamStyle(t.team);
+              const extra = active ? '' : `style="background:${st.bg};color:${st.fg};border-color:${st.border};"`;
+              return `<button class="chip ${active ? 'active' : ''}" ${extra} data-team-filter="${esc(t.team)}">${esc(t.team)}</button>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="teams-grid ${visibleTeams.length === 1 ? 'single-team' : ''}">
+          ${visibleTeams.map((t) => {
             const csRank = csOrder.indexOf(t.team) >= 0 ? csOrder.indexOf(t.team) + 1 : null;
             const chRank = chOrder.indexOf(t.team) >= 0 ? chOrder.indexOf(t.team) + 1 : null;
             const st = getTeamStyle(t.team);
             const ts = getTeamSettings(t.team);
-            const normCs = ts ? toNum(ts.norm_cs) : null;
-            const normKm = ts ? toNum(ts.norm_km) : null;
             const cardBg = `background: linear-gradient(180deg, ${st.bg}, rgba(8, 17, 41, 0.96)); border-color: ${st.border};`;
             return `
             <div class="team-card" style="${cardBg}">
               <div class="team-card-head">
                 <div class="team-card-head-right">
                   ${teamBadge(t.team)}
-                  ${ts?.division ? `<div class="team-card-meta">Див. ${esc(ts.division)}</div>` : ''}
-                  ${ts?.description ? `<div class="team-card-meta">${esc(ts.description)}</div>` : ''}
+                  ${ts?.description ? `<div class="team-card-desc-big">${esc(ts.description)}</div>` : ''}
+                  ${ts?.division ? `<div class="team-card-div-small">див. ${esc(ts.division)}</div>` : ''}
                 </div>
                 <div class="team-avgs">
                   ${t.avgCs !== null ? `<div class="team-avg-row"><span class="team-avg-rank">${csRank ? `${csRank}м` : ''}</span><div class="team-avg clickable" data-open-team-cs="${esc(t.team)}">${Math.round(t.avgCs)}</div></div>` : ''}
@@ -1952,8 +2011,7 @@
                 ${t.tCs.map(r => {
                   const score = toNum(r.our_score) ?? 0;
                   const pct = Math.max(0, Math.min(100, Math.round((score / 4500) * 100)));
-                  const normCls = normCs !== null ? (score >= normCs ? 'norm-good' : 'norm-low') : '';
-                  return `<button class="score-chip hist-chip ${normCls}" data-team="${esc(t.team)}" data-tour="${esc(r.cs_number)}"><span class="chip-num">#${esc(r.cs_number)}</span><div class="chip-track"><div class="chip-fill ${normCls}" style="width:${pct}%"></div></div><span class="chip-val ${normCls}">${intStr(r.our_score)}</span></button>`;
+                  return `<button class="score-chip hist-chip ${csColorClass(r.our_score, r.opponent_score)}" data-team="${esc(t.team)}" data-tour="${esc(r.cs_number)}"><span class="chip-num">#${esc(r.cs_number)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%"></div></div><span class="chip-val">${intStr(r.our_score)}</span></button>`;
                 }).join('')}
               </div>
               ${t.tCh.length ? `
@@ -1963,14 +2021,22 @@
                     const num = c.chest_number ?? c.tour ?? c.number;
                     const val = toNum(c.chest_value ?? c.value) ?? 0;
                     const pct = Math.max(0, Math.min(100, Math.round(((val - 10) / (40 - 10)) * 100)));
-                    const normCls = normKm !== null ? (val >= normKm ? 'norm-good' : 'norm-low') : '';
-                    return `<button class="chest-chip hist-chip ${normCls}" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}"><span class="chip-num">#${esc(num)}</span><div class="chip-track"><div class="chip-fill ${normCls}" style="width:${pct}%"></div></div><span class="chip-val ${normCls}">${intStr(val)}</span></button>`;
+                    let barColor = '#ef4444';
+                    if (val >= 18) {
+                      const tNorm = Math.max(0, Math.min(1, (val - 18) / (40 - 18)));
+                      const hue = Math.round(48 + tNorm * (142 - 48));
+                      barColor = `hsl(${hue}, 82%, ${Math.round(52 - tNorm * 10)}%)`;
+                    }
+                    return `<button class="chest-chip hist-chip" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}"><span class="chip-num">#${esc(num)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%;background:${barColor};"></div></div><span class="chip-val">${intStr(val)}</span></button>`;
                   }).join('')}
                 </div>
               ` : ''}
             </div>`;
           }).join('')}
         </div>`;
+      el.querySelectorAll('[data-team-filter]').forEach(btn => {
+        btn.onclick = () => { selectedTeamTab = btn.dataset.teamFilter; renderTeam(); };
+      });
 
       el.querySelectorAll('[data-team][data-tour]').forEach(btn => {
         btn.onclick = () => openTeamTourPlayersModal(btn.dataset.team, btn.dataset.tour, 'cs');
@@ -2047,6 +2113,12 @@
         renderCup();
       };
     });
+    document.getElementById('toggle-inactive-btn').onclick = () => {
+      showInactivePlayers = !showInactivePlayers;
+      document.getElementById('toggle-inactive-btn').classList.toggle('active', showInactivePlayers);
+      renderChampionship();
+      renderLeaderboards();
+    };
     document.getElementById('retry-btn').onclick = loadData;
     document.getElementById('modal-close').onclick = closeModal;
     document.getElementById('modal-bg').onclick = (e) => { if (e.target.id === 'modal-bg') closeModal(); };
