@@ -345,6 +345,29 @@
     }
     .toggle-inactive-btn.active { background: rgba(148, 163, 184, 0.25); color: #fff; border-color: #94a3b8; }
 
+
+    .settings-menu {
+      display: none; position: fixed; right: 10px; bottom: 68px; z-index: 80;
+      min-width: 225px; background: var(--bg-1); border: 1px solid var(--accent-2);
+      border-radius: 12px; padding: 6px; box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+    }
+    .settings-menu.open { display: flex; flex-direction: column; gap: 4px; }
+    .settings-item {
+      background: var(--bg-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 9px 11px; font-size: 12px; font-weight: 700;
+      text-align: left; cursor: pointer;
+    }
+    .settings-item:hover { border-color: var(--accent-2); background: var(--bg-3); }
+    .chip.team-chip.active {
+      box-shadow: 0 0 0 2px #ffffff, 0 0 12px rgba(255,255,255,0.35);
+      border-color: #ffffff !important;
+      color: #ffffff !important;
+    }
+    .team-head-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .team-inline-desc { font-size: 11px; font-weight: 700; color: #ffffff; line-height: 1.2; }
+    .avg-prefix { color: #ffffff !important; font-weight: 700; }
+    .avg-num { font-weight: 800; }
+
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
   </style>
 </head>
@@ -354,7 +377,7 @@
       <div class="brand-title" id="app-title">Сезон</div>
       <div class="brand-sub" id="app-meta">Загрузка dashboard_data.json...</div>
     </div>
-    <div style="display:flex;align-items:center;gap:6px;"><button type="button" class="toggle-inactive-btn" id="toggle-inactive-btn" title="Показывать неактивных игроков">Неактив.</button><div class="user-pill" id="user-badge">Гость</div></div>
+    <div class="user-pill" id="user-badge">Гость</div>
   </header>
 
   <div class="error-banner" id="error-banner">
@@ -366,13 +389,6 @@
     <section id="tab-profile" class="section active"></section>
     <section id="tab-championship" class="section"></section>
     <section id="tab-cup" class="section"></section>
-    <section id="tab-leagues" class="section">
-      <div class="card empty">
-        <div style="font-size:28px;margin-bottom:8px;">🚧</div>
-        <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px;">Лиги</div>
-        <div>Раздел в разработке</div>
-      </div>
-    </section>
     <section id="tab-leaderboards" class="section"></section>
     <section id="tab-team" class="section"></section>
   </main>
@@ -389,13 +405,16 @@
     <button class="cup-mode-btn" data-cup="reserve">Кубок дубля</button>
   </div>
 
+  <div class="settings-menu" id="settings-menu">
+    <button type="button" class="settings-item" id="menu-toggle-inactive">Показать неактивных игроков</button>
+  </div>
   <nav>
     <button class="nav-btn active" data-tab="profile"><span class="ico">👤</span>Профиль</button>
     <button class="nav-btn" data-tab="championship"><span class="ico">🏅</span>Чемп.</button>
     <button class="nav-btn" data-tab="cup"><span class="ico">🏆</span>Кубок</button>
-    <button class="nav-btn" data-tab="leagues"><span class="ico">🛡️</span>Лиги</button>
     <button class="nav-btn" data-tab="leaderboards"><span class="ico">📊</span>Лидеры</button>
     <button class="nav-btn" data-tab="team"><span class="ico">👥</span>Команда</button>
+    <button class="nav-btn" type="button" id="nav-settings-btn"><span class="ico">⚙️</span>Настройки</button>
   </nav>
 
   <div class="modal-bg" id="modal-bg">
@@ -409,7 +428,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.18';
+    const APP_VERSION = 'v3.19';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -1039,7 +1058,7 @@
         <div class="card">
           <div class="card-head">
             <div class="card-title">${esc(title)}</div>
-            <div class="card-avg ${avgCls}">Ср.: ${esc(avgText)}</div>
+            <div class="card-avg"><span class="avg-prefix">Ср.:</span> <span class="avg-num ${avgCls}">${esc(avgText)}</span></div>
           </div>
           <div class="series-list">
             ${items.length ? items.map(x => {
@@ -1187,15 +1206,21 @@
           </div>
         </div>
         ${renderSeriesBlock('Результаты КС', csSeries, avgCsText, '', false, 'кс', normCs)}
-        ${renderSeriesBlock('Сундуки', kmSeries, avgKmText, ' км', true, 'сундук', normKm).replace('<div class="card-avg ', `<div class="card-avg ${avgKmCls} `)}
+        ${renderSeriesBlock('Сундуки', kmSeries, avgKmText, ' км', true, 'сундук', normKm)}
         ${renderCupHistoryCard('Результаты в кубке', cupGames, 'card-cup-main', '')}
         ${reserveGames.length ? renderCupHistoryCard('Результаты в кубке дубля', reserveGames, 'card-cup-reserve', 'card-title-reserve') : ''}`;
     }
 
     function renderUnlinkedProfileHtml(tgId) {
       const safeId = tgId ? esc(tgId) : 'не определён';
-      const sampleNick = (DB?.players?.[0]?.nickname) || 'Игрок';
-      const sampleHtml = buildProfileHtml(sampleNick);
+      const emptyRows = Array.from({ length: 4 }, (_, i) => `
+        <div class="series-row">
+          <div class="series-lbl">—</div>
+          <div class="series-place"></div>
+          <div class="bar-track missed"></div>
+          <div class="series-val">—</div>
+        </div>
+      `).join('');
       return `
         <div class="card" style="margin-top:8px;">
           <div class="card-title" style="margin-bottom:8px;">Профиль не привязан</div>
@@ -1206,7 +1231,24 @@
             <a class="btn-sm" style="display:inline-block;text-decoration:none;" href="${esc(TELEGRAM_BOT_URL)}" target="_blank" rel="noopener">Открыть t.me/SignalHCR</a>
           </div>
         </div>
-        <div class="demo-ghost" aria-hidden="true">${sampleHtml}</div>
+        <div class="demo-ghost" aria-hidden="true">
+          <div class="card" style="margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div style="font-size:20px;font-weight:800;">Игрок</div>
+              <div class="profile-team-col">
+                <span class="team-badge">SG</span>
+                <div class="team-desc-big">Описание команды</div>
+                <div class="team-div-small">див. —</div>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="kpi-label">Лидерборд</div><div class="kpi-val">—</div></div>
+            <div class="kpi"><div class="kpi-label">Чемпионат (место / очки)</div><div class="kpi-val">— / —</div></div>
+          </div>
+          <div class="card"><div class="card-head"><div class="card-title">Результаты КС</div><div class="card-avg"><span class="avg-prefix">Ср.:</span> —</div></div><div class="series-list">${emptyRows}</div></div>
+          <div class="card"><div class="card-head"><div class="card-title">Сундуки</div><div class="card-avg"><span class="avg-prefix">Ср.:</span> —</div></div><div class="series-list">${emptyRows}</div></div>
+        </div>
       `;
     }
 
@@ -1997,8 +2039,10 @@
             <div class="team-card" style="${cardBg}">
               <div class="team-card-head">
                 <div class="team-card-head-right">
-                  ${teamBadge(t.team)}
-                  ${ts?.description ? `<div class="team-card-desc-big">${esc(ts.description)}</div>` : ''}
+                  <div class="team-head-top">
+                    ${teamBadge(t.team)}
+                    ${ts?.description ? `<span class="team-inline-desc">${esc(ts.description)}</span>` : ''}
+                  </div>
                   ${ts?.division ? `<div class="team-card-div-small">див. ${esc(ts.division)}</div>` : ''}
                 </div>
                 <div class="team-avgs">
@@ -2113,12 +2157,32 @@
         renderCup();
       };
     });
-    document.getElementById('toggle-inactive-btn').onclick = () => {
+    function syncInactiveMenuLabel() {
+      const btn = document.getElementById('menu-toggle-inactive');
+      if (btn) {
+        btn.textContent = showInactivePlayers ? 'Скрыть неактивных игроков' : 'Показать неактивных игроков';
+      }
+    }
+    syncInactiveMenuLabel();
+    document.getElementById('nav-settings-btn').onclick = (e) => {
+      e.stopPropagation();
+      const menu = document.getElementById('settings-menu');
+      menu.classList.toggle('open');
+    };
+    document.getElementById('menu-toggle-inactive').onclick = (e) => {
+      e.stopPropagation();
       showInactivePlayers = !showInactivePlayers;
-      document.getElementById('toggle-inactive-btn').classList.toggle('active', showInactivePlayers);
+      syncInactiveMenuLabel();
+      document.getElementById('settings-menu').classList.remove('open');
       renderChampionship();
       renderLeaderboards();
     };
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('settings-menu');
+      if (menu && !menu.contains(e.target) && !e.target.closest('#nav-settings-btn')) {
+        menu.classList.remove('open');
+      }
+    });
     document.getElementById('retry-btn').onclick = loadData;
     document.getElementById('modal-close').onclick = closeModal;
     document.getElementById('modal-bg').onclick = (e) => { if (e.target.id === 'modal-bg') closeModal(); };
