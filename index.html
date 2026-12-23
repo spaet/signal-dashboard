@@ -55,8 +55,13 @@
     .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; }
     .brand-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .user-pill {
+      background: transparent; border: none; border-radius: 999px;
+      padding: 0; font-size: 12px; font-weight: 600; color: var(--accent-2); white-space: nowrap;
+      display: inline-flex; align-items: center;
+    }
+    .user-pill-plain {
       background: var(--bg-2); border: 1px solid var(--border); border-radius: 999px;
-      padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--accent-2); white-space: nowrap;
+      padding: 6px 10px;
     }
 
     .error-banner {
@@ -311,6 +316,21 @@
     .lb-mode-btn { flex: 1; max-width: 180px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-2); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
     .lb-mode-btn.active { background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff; border-color: #93c5fd; }
 
+
+    .nick-trigger-sm {
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: 999px;
+      font-size: 12px; padding: 6px 11px; font-weight: 700; color: var(--accent-2);
+    }
+    .profile-team-col { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
+    .team-meta-sub { font-size: 11px; color: var(--muted); line-height: 1.25; }
+    .team-card-head { position: sticky; top: 58px; z-index: 12; background: rgba(11, 22, 51, 0.96); backdrop-filter: blur(8px); border-radius: 10px; padding: 6px 6px 8px; }
+    .team-section-lbl.sticky-sub { position: sticky; top: 118px; z-index: 11; background: rgba(11, 22, 51, 0.95); padding: 4px 4px; border-radius: 6px; }
+    .team-card-head-right { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+    .team-card-meta { font-size: 10px; color: rgba(255,255,255,0.78); line-height: 1.2; }
+    .chip-fill.norm-good { background: #22c55e !important; }
+    .chip-fill.norm-low { background: #ec4899 !important; }
+    .demo-ghost { opacity: 0.55; pointer-events: none; user-select: none; }
+
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
   </style>
 </head>
@@ -375,7 +395,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.16';
+    const APP_VERSION = 'v3.17';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -554,13 +574,16 @@
       const badge = document.getElementById('user-badge');
       const nick = resolveCurrentNick();
       if (!currentPlayerNicks.length) {
-        badge.innerHTML = currentTgId ? `ID ${esc(currentTgId)}` : 'Гость';
+        badge.className = 'user-pill user-pill-plain';
+        badge.textContent = currentTgId ? `ID ${currentTgId}` : 'Гость';
         return;
       }
       if (currentPlayerNicks.length > 1) {
+        badge.className = 'user-pill';
         badge.innerHTML = `<button type="button" class="nick-trigger nick-trigger-sm" data-nick-dropdown="1">${esc(nick)} ▾</button>`;
         bindNickDropdowns();
       } else {
+        badge.className = 'user-pill user-pill-plain';
         badge.textContent = nick;
       }
     }
@@ -739,7 +762,12 @@
         }
         updateHeaderBadge();
         const meta = DB.meta || {};
-        document.getElementById('app-title').textContent = meta.season ? `Сезон ${meta.season}` : 'Сезон';
+        const seasonNum = meta.season || TEAMS_SETTINGS?.season || '';
+        const now = new Date();
+        const monthYear = now.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }).replace(' г.', '');
+        document.getElementById('app-title').textContent = seasonNum
+          ? `Сезон ${seasonNum} - ${monthYear}`
+          : `Сезон - ${monthYear}`;
         const upd = meta.exported_at ? `Обновлено: ${meta.exported_at}` : 'Данные загружены';
         document.getElementById('app-meta').textContent = `${upd} · ${APP_VERSION}`;
         renderAll();
@@ -976,7 +1004,7 @@
         <div class="card">
           <div class="card-head">
             <div class="card-title">${esc(title)}</div>
-            <div class="card-avg ${avgCls}">Ср.: ${esc(avgText)}${normNum !== null ? ` (н: ${intStr(normNum)})` : ''}</div>
+            <div class="card-avg ${avgCls}">Ср.: ${esc(avgText)}</div>
           </div>
           <div class="series-list">
             ${items.length ? items.map(x => {
@@ -1099,23 +1127,21 @@
         : '—';
 
       const tSettings = getTeamSettings(pTeam);
-      const teamDesc = tSettings?.description ? `<div class="team-desc-sub">${esc(tSettings.description)}${tSettings.division ? ` · див. ${esc(tSettings.division)}` : ''}</div>` : '';
+      const divLine = tSettings?.division ? `<div class="team-meta-sub">Дивизион ${esc(tSettings.division)}</div>` : '';
+      const descLine = tSettings?.description ? `<div class="team-meta-sub">${esc(tSettings.description)}</div>` : '';
       const normCs = tSettings ? toNum(tSettings.norm_cs) : null;
       const normKm = tSettings ? toNum(tSettings.norm_km) : null;
-      const canSwitchNick = currentPlayerNicks.length > 1 && currentPlayerNicks.some(n => normNick(n) === normNick(pNick));
-      const nickHeading = canSwitchNick
-        ? `<div class="nick-switcher"><button type="button" class="nick-trigger" data-nick-dropdown="1">${esc(pNick)} ▾</button></div>`
-        : `<div style="font-size:20px;font-weight:800;">${esc(pNick)}</div>`;
 
       return `
         <div class="profile-sticky">
           <div class="card" style="margin-bottom:8px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-              <div>
-                ${nickHeading}
-                ${teamDesc}
+              <div style="font-size:20px;font-weight:800;">${esc(pNick)}</div>
+              <div class="profile-team-col">
+                ${teamBadge(pTeam)}
+                ${divLine}
+                ${descLine}
               </div>
-              ${teamBadge(pTeam)}
             </div>
           </div>
           <div class="kpi-grid" style="margin-bottom:0;">
@@ -1131,6 +1157,8 @@
 
     function renderUnlinkedProfileHtml(tgId) {
       const safeId = tgId ? esc(tgId) : 'не определён';
+      const sampleNick = (DB?.players?.[0]?.nickname) || 'Игрок';
+      const sampleHtml = buildProfileHtml(sampleNick);
       return `
         <div class="card" style="margin-top:8px;">
           <div class="card-title" style="margin-bottom:8px;">Профиль не привязан</div>
@@ -1141,6 +1169,7 @@
             <a class="btn-sm" style="display:inline-block;text-decoration:none;" href="${esc(TELEGRAM_BOT_URL)}" target="_blank" rel="noopener">Открыть t.me/SignalHCR</a>
           </div>
         </div>
+        <div class="demo-ghost" aria-hidden="true">${sampleHtml}</div>
       `;
     }
 
@@ -1368,15 +1397,17 @@
         ? 'vs'
         : ((m.total1 !== null && m.total2 !== null) ? `${intStr(m.total1)} : ${intStr(m.total2)}` : 'vs');
 
-      const fmtLeg = (v1, v2) => {
-        if (v1 === null || v2 === null) return 'vs';
-        return `${intStr(v1)} : ${intStr(v2)}`;
-      };
+      const leg1Line = (m.leg1_p1 !== null && m.leg1_p2 !== null)
+        ? `<div>Игра 1: <strong>${intStr(m.leg1_p1)} : ${intStr(m.leg1_p2)}</strong></div>`
+        : '';
+      const leg2Line = (m.leg2_p1 !== null && m.leg2_p2 !== null)
+        ? `<div>Игра 2: <strong>${intStr(m.leg2_p1)} : ${intStr(m.leg2_p2)}</strong></div>`
+        : '';
 
-      const legsHtml = m.isTwoLegs ? `
+      const legsHtml = (m.isTwoLegs && (leg1Line || leg2Line)) ? `
         <div class="legs-detail">
-          <div>Игра 1: <strong>${fmtLeg(m.leg1_p1, m.leg1_p2)}</strong></div>
-          <div>Игра 2: <strong>${fmtLeg(m.leg2_p1, m.leg2_p2)}</strong></div>
+          ${leg1Line}
+          ${leg2Line}
         </div>
       ` : '';
 
@@ -1588,7 +1619,7 @@
       const baseRows = Array.isArray(activeGroup.rows) ? [...activeGroup.rows] : [];
       const rawCols = [];
       baseRows.forEach(r => Object.keys(r).forEach(k => { if (!rawCols.includes(k)) rawCols.push(k); }));
-      const cols = rawCols.filter(k => !/^season$|^сезон$|^team$|^current_team$|^team_name$/i.test(k));
+      const cols = rawCols.filter(k => !/^season$|^сезон$|^team$|^current_team$|^team_name$|^avg_cs$|^cs_avg$|^avg_km$|^avg_chest$|^chest_avg$|^km_avg$/i.test(k));
       const nickKey = cols.find(k => /^(nickname|player|name|nick)$/i.test(k)) || cols[0];
       const rankKey = cols.find(k => /^(rank|place|pos|position)$/i.test(k));
 
@@ -1647,7 +1678,7 @@
         </div>
         <div class="card">
           <div class="card-head">
-            <div class="card-title" style="display:flex;align-items:center;gap:8px;"><span>Лидерборд</span>${teamBadge(activeGroup.name)}</div>
+            <div class="card-title" style="display:flex;align-items:center;gap:8px;"><span>Лидерборд в ${esc(activeGroup.name)}</span></div>
             <div class="brand-sub">Сортировка: <strong>${esc(sortNote)}</strong></div>
           </div>
           <div class="sticky-head-table-wrap"><table>
@@ -1898,37 +1929,42 @@
           ${teamStats.map((t) => {
             const csRank = csOrder.indexOf(t.team) >= 0 ? csOrder.indexOf(t.team) + 1 : null;
             const chRank = chOrder.indexOf(t.team) >= 0 ? chOrder.indexOf(t.team) + 1 : null;
+            const st = getTeamStyle(t.team);
+            const ts = getTeamSettings(t.team);
+            const normCs = ts ? toNum(ts.norm_cs) : null;
+            const normKm = ts ? toNum(ts.norm_km) : null;
+            const cardBg = `background: linear-gradient(180deg, ${st.bg}, rgba(8, 17, 41, 0.96)); border-color: ${st.border};`;
             return `
-            <div class="team-card">
+            <div class="team-card" style="${cardBg}">
               <div class="team-card-head">
-                <div style="display:flex;align-items:center;gap:6px;">${teamBadge(t.team)}</div>
+                <div class="team-card-head-right">
+                  ${teamBadge(t.team)}
+                  ${ts?.division ? `<div class="team-card-meta">Див. ${esc(ts.division)}</div>` : ''}
+                  ${ts?.description ? `<div class="team-card-meta">${esc(ts.description)}</div>` : ''}
+                </div>
                 <div class="team-avgs">
-                  ${t.avgCs !== null ? `<div class="team-avg-row"><span class="team-avg-rank">${csRank ? `${csRank}м` : ''}</span><div class="team-avg">${Math.round(t.avgCs)}</div></div>` : ''}
-                  ${t.avgCh !== null ? `<div class="team-avg-row"><span class="team-avg-rank">${chRank ? `${chRank}м` : ''}</span><div class="team-avg chest">${Math.round(t.avgCh)}</div></div>` : ''}
+                  ${t.avgCs !== null ? `<div class="team-avg-row"><span class="team-avg-rank">${csRank ? `${csRank}м` : ''}</span><div class="team-avg clickable" data-open-team-cs="${esc(t.team)}">${Math.round(t.avgCs)}</div></div>` : ''}
+                  ${t.avgCh !== null ? `<div class="team-avg-row"><span class="team-avg-rank">${chRank ? `${chRank}м` : ''}</span><div class="team-avg chest clickable" data-open-team-km="${esc(t.team)}">${Math.round(t.avgCh)}</div></div>` : ''}
                 </div>
               </div>
-              <div class="team-section-lbl">КС</div>
+              <div class="team-section-lbl sticky-sub">КС</div>
               <div class="team-results-col">
                 ${t.tCs.map(r => {
                   const score = toNum(r.our_score) ?? 0;
                   const pct = Math.max(0, Math.min(100, Math.round((score / 4500) * 100)));
-                  return `<button class="score-chip hist-chip ${csColorClass(r.our_score, r.opponent_score)}" data-team="${esc(t.team)}" data-tour="${esc(r.cs_number)}"><span class="chip-num">#${esc(r.cs_number)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%"></div></div><span class="chip-val">${intStr(r.our_score)}</span></button>`;
+                  const normCls = normCs !== null ? (score >= normCs ? 'norm-good' : 'norm-low') : '';
+                  return `<button class="score-chip hist-chip ${normCls}" data-team="${esc(t.team)}" data-tour="${esc(r.cs_number)}"><span class="chip-num">#${esc(r.cs_number)}</span><div class="chip-track"><div class="chip-fill ${normCls}" style="width:${pct}%"></div></div><span class="chip-val ${normCls}">${intStr(r.our_score)}</span></button>`;
                 }).join('')}
               </div>
               ${t.tCh.length ? `
-                <div class="team-section-lbl" style="margin-top:10px;">Сундуки</div>
+                <div class="team-section-lbl sticky-sub" style="margin-top:10px;">Сундуки</div>
                 <div class="team-results-col">
                   ${t.tCh.map(c => {
                     const num = c.chest_number ?? c.tour ?? c.number;
                     const val = toNum(c.chest_value ?? c.value) ?? 0;
                     const pct = Math.max(0, Math.min(100, Math.round(((val - 10) / (40 - 10)) * 100)));
-                    let barColor = '#ef4444';
-                    if (val >= 18) {
-                      const tNorm = Math.max(0, Math.min(1, (val - 18) / (40 - 18)));
-                      const hue = Math.round(48 + tNorm * (142 - 48)); // yellow (48) -> rich green (142)
-                      barColor = `hsl(${hue}, 82%, ${Math.round(52 - tNorm * 10)}%)`;
-                    }
-                    return `<button class="chest-chip hist-chip" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}"><span class="chip-num">#${esc(num)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%;background:${barColor};"></div></div><span class="chip-val">${intStr(val)}</span></button>`;
+                    const normCls = normKm !== null ? (val >= normKm ? 'norm-good' : 'norm-low') : '';
+                    return `<button class="chest-chip hist-chip ${normCls}" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}"><span class="chip-num">#${esc(num)}</span><div class="chip-track"><div class="chip-fill ${normCls}" style="width:${pct}%"></div></div><span class="chip-val ${normCls}">${intStr(val)}</span></button>`;
                   }).join('')}
                 </div>
               ` : ''}
@@ -1941,6 +1977,20 @@
       });
       el.querySelectorAll('[data-chest-team][data-chest-num]').forEach(btn => {
         btn.onclick = () => openTeamTourPlayersModal(btn.dataset.chestTeam, btn.dataset.chestNum, 'km');
+      });
+      el.querySelectorAll('[data-open-team-cs]').forEach(btn => {
+        btn.onclick = () => {
+          const team = btn.dataset.openTeamCs;
+          const last = csResults.filter(r => r.team === team).sort((a, b) => (toNum(b.cs_number) ?? 0) - (toNum(a.cs_number) ?? 0))[0];
+          if (last) openTeamTourPlayersModal(team, last.cs_number, 'cs');
+        };
+      });
+      el.querySelectorAll('[data-open-team-km]').forEach(btn => {
+        btn.onclick = () => {
+          const team = btn.dataset.openTeamKm;
+          const last = chests.filter(c => c.team === team).sort((a, b) => (toNum(b.chest_number ?? b.tour ?? b.number) ?? 0) - (toNum(a.chest_number ?? a.tour ?? a.number) ?? 0))[0];
+          if (last) openTeamTourPlayersModal(team, last.chest_number ?? last.tour ?? last.number, 'km');
+        };
       });
     }
 
