@@ -243,9 +243,9 @@
     .chip-track { height: 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
     .chip-fill { height: 100%; border-radius: 999px; }
     .score-chip.hist-chip.cell-loss .chip-fill { background: #ef4444; }
-    .score-chip.hist-chip.cell-win-1 .chip-fill { background: linear-gradient(90deg, #eab308, #84cc16); }
-    .score-chip.hist-chip.cell-win-2 .chip-fill { background: #16a34a; }
-    .score-chip.hist-chip.cell-win-3 .chip-fill { background: #10b981; }
+    .score-chip.hist-chip.cell-win-1 .chip-fill { background: #eab308; }
+    .score-chip.hist-chip.cell-win-2 .chip-fill { background: #22c55e; }
+    .score-chip.hist-chip.cell-win-3 .chip-fill { background: #047857; }
     .chip-val { text-align: right; font-weight: 800; }
     .chest-chip { border-radius: 8px; padding: 5px 8px; font-size: 12px; font-weight: 700; background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(56, 189, 248, 0.28); color: #bae6fd; cursor: pointer; font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; align-items: center; }
     .chest-chip.chest-low { background: rgba(244, 114, 182, 0.28); border-color: rgba(244, 114, 182, 0.55); color: #fbcfe8; }
@@ -483,7 +483,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.25';
+    const APP_VERSION = 'v3.26';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -643,7 +643,8 @@
       if (selectedProfileNick) return selectedProfileNick;
       if (currentPlayerNicks.length) return currentPlayerNicks[0];
       const tgId = getTelegramUserId();
-      return (tgId && TELEGRAM_NICK_MAP[tgId]) ? TELEGRAM_NICK_MAP[tgId] : '';
+      if (tgId && TELEGRAM_NICK_MAP[tgId]) return TELEGRAM_NICK_MAP[tgId];
+      return tgId ? String(tgId) : '';
     }
 
 
@@ -1410,7 +1411,19 @@
       const el = document.getElementById('tab-profile');
       if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
       if (!currentPlayerNicks.length) {
-        el.innerHTML = renderUnlinkedProfileHtml(currentTgId);
+        const safeId = currentTgId ? esc(currentTgId) : 'не определён';
+        const noticeHtml = `
+          <div class="card" style="margin-bottom:10px;border-color:rgba(250,204,21,0.45);">
+            <div class="card-title" style="margin-bottom:6px;color:#fde047;">Профиль не привязан</div>
+            <div style="font-size:13px;line-height:1.5;color:var(--text);">
+              Ваш Telegram ID: <strong>${safeId}</strong>. Сообщите его администратору команды Сигнал для привязки.
+            </div>
+            <div style="margin-top:10px;">
+              <a class="btn-sm" style="display:inline-block;text-decoration:none;" href="${esc(TELEGRAM_BOT_URL)}" target="_blank" rel="noopener">Открыть t.me/SignalHCR</a>
+            </div>
+          </div>`;
+        const fallbackNick = resolveCurrentNick() || (currentTgId ? String(currentTgId) : '');
+        el.innerHTML = noticeHtml + (fallbackNick ? buildProfileHtml(fallbackNick) : renderUnlinkedProfileHtml(currentTgId));
         return;
       }
       const activeNick = resolveCurrentNick();
