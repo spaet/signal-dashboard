@@ -368,6 +368,26 @@
     .avg-prefix { color: #ffffff !important; font-weight: 700; }
     .avg-num { font-weight: 800; }
 
+
+    .profile-team-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .team-desc-big { font-size: 15px !important; font-weight: 800; color: var(--text); line-height: 1.25; }
+    .collapse-card .card-head { cursor: pointer; user-select: none; margin-bottom: 0; }
+    .collapse-card.open .card-head { margin-bottom: 8px; }
+    .collapse-body { display: none; }
+    .collapse-card.open .collapse-body { display: block; }
+    .collapse-chevron { font-size: 11px; color: var(--muted); margin-left: 6px; transition: transform 0.15s ease; display: inline-block; }
+    .collapse-card.open .collapse-chevron { transform: rotate(180deg); }
+    .cup-summary-row {
+      margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(125, 168, 255, 0.22);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 13px;
+    }
+    .lead-win { color: #86efac; font-weight: 800; }
+    .lead-loss { color: #f9a8d4; font-weight: 800; }
+    .lead-line { margin-top: 3px; font-size: 11px; font-weight: 700; }
+    .modal-table-wrap { overflow-x: auto; overflow-y: auto; max-height: 68vh; border-radius: 10px; border: 1px solid var(--border); background: rgba(6, 13, 31, 0.65); }
+    .modal-table-wrap thead th { position: sticky; top: 0; z-index: 5; background: #183069; }
+
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
   </style>
 </head>
@@ -428,7 +448,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.19';
+    const APP_VERSION = 'v3.20';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -1028,21 +1048,26 @@
             let scoreText = (myScore !== null && oppScore !== null) ? `${intStr(myScore)} : ${intStr(oppScore)}` : '—';
             let status = 'other';
             let note = '';
+            let leadText = '';
             if (m.isTwoLegs && m.hasLeg1 && !m.hasLeg2) {
-              scoreText = `${intStr(myLeg1)} : ${intStr(oppLeg1)} (ждём 2-й матч)`;
-              note = 'ждём 2-й матч';
-              if (myLeg1 > oppLeg1) status = 'win';
-              else if (myLeg1 < oppLeg1) status = 'loss';
+              const diff = myLeg1 - oppLeg1;
+              scoreText = `${intStr(myLeg1)} : ${intStr(oppLeg1)}`;
+              if (diff > 0) { status = 'win'; leadText = `ведет ${intStr(Math.abs(diff))} очков`; }
+              else if (diff < 0) { status = 'loss'; leadText = `проигрывает ${intStr(Math.abs(diff))} очков`; }
+              else { leadText = 'ничья'; }
+              note = 'после 1-й игры';
             } else if (m.isTwoLegs && !m.hasLeg1 && m.hasLeg2) {
-              scoreText = `vs : ${intStr(myLeg2)} : ${intStr(oppLeg2)} (ждём 1-й матч)`;
-              note = 'ждём 1-й матч';
-              if (myLeg2 > oppLeg2) status = 'win';
-              else if (myLeg2 < oppLeg2) status = 'loss';
+              const diff = myLeg2 - oppLeg2;
+              scoreText = `${intStr(myLeg2)} : ${intStr(oppLeg2)}`;
+              if (diff > 0) { status = 'win'; leadText = `ведет ${intStr(Math.abs(diff))} очков`; }
+              else if (diff < 0) { status = 'loss'; leadText = `проигрывает ${intStr(Math.abs(diff))} очков`; }
+              else { leadText = 'ничья'; }
+              note = 'после 1-й игры';
             } else if (myScore !== null && oppScore !== null && !m.isPendingTwoLegs) {
               if (myScore > oppScore) status = 'win';
               else if (myScore < oppScore) status = 'loss';
             }
-            out.push({ round: displayRound, opponent: opp || '—', score: scoreText, status, note });
+            out.push({ round: displayRound, opponent: opp || '—', score: scoreText, status, note, leadText });
           }
         });
       });
@@ -1052,14 +1077,15 @@
     function renderSeriesBlock(title, items, avgText, suffix, isKm, labelPrefix, normVal = null) {
       const maxVal = items.reduce((mx, x) => Math.max(mx, x.value || 0), 1);
       const normNum = toNum(normVal);
-      const avgNum = toNum(avgText);
+      const avgNum = toNum(String(avgText).replace(/[^0-9.,\-]/g, ''));
       const avgCls = (normNum !== null && avgNum !== null) ? (avgNum >= normNum ? 'norm-good' : 'norm-low') : '';
       return `
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">${esc(title)}</div>
+        <div class="card collapse-card">
+          <div class="card-head" onclick="this.parentElement.classList.toggle('open')">
+            <div class="card-title">${esc(title)} <span class="collapse-chevron">▼</span></div>
             <div class="card-avg"><span class="avg-prefix">Ср.:</span> <span class="avg-num ${avgCls}">${esc(avgText)}</span></div>
           </div>
+          <div class="collapse-body">
           <div class="series-list">
             ${items.length ? items.map(x => {
               const numPart = String(x.label ?? '').replace(/^#/, '');
@@ -1092,26 +1118,43 @@
               `;
             }).join('') : '<div class="brand-sub">Нет данных</div>'}
           </div>
+          </div>
         </div>
       `;
     }
 
     function renderCupHistoryCard(title, games, cardCls, titleCls) {
+      const latest = games.length ? games[games.length - 1] : null;
+      const latestOppCls = latest ? (latest.status === 'win' ? 'opp-win' : (latest.status === 'loss' ? 'opp-loss' : 'opp-other')) : '';
+      const latestRight = latest
+        ? (latest.leadText
+            ? `<span class="${latest.status === 'win' ? 'lead-win' : (latest.status === 'loss' ? 'lead-loss' : '')}">${esc(latest.leadText)}</span>`
+            : `<span>${esc(latest.score)}</span>`)
+        : '—';
       return `
-        <div class="card ${cardCls}">
-          <div class="card-title ${titleCls}">${esc(title)}</div>
-          <div class="table-wrap" style="margin-top:8px;"><table>
-            <thead><tr><th>#</th><th>Раунд</th><th>Соперник</th><th class="num">Счёт</th></tr></thead>
-            <tbody>${games.length ? games.map((g, i) => {
-              const oppCls = g.status === 'win' ? 'opp-win' : (g.status === 'loss' ? 'opp-loss' : 'opp-other');
-              const statusTag = g.status === 'win'
-                ? (g.note ? ' <span style="font-size:10px;opacity:0.85;">(пока ведёт)</span>' : '')
-                : (g.status === 'loss'
-                    ? (g.note ? ' <span style="font-size:10px;opacity:0.85;">(пока уступает)</span>' : '')
-                    : '');
-              return `<tr><td>${i + 1}</td><td>${esc(g.round)}</td><td class="${oppCls}">${esc(g.opponent)}${statusTag}</td><td class="num">${esc(g.score)}</td></tr>`;
-            }).join('') : '<tr><td colspan="4" class="center">Нет игр</td></tr>'}</tbody>
-          </table></div>
+        <div class="card collapse-card ${cardCls}">
+          <div class="card-head" onclick="this.parentElement.classList.toggle('open')">
+            <div class="card-title ${titleCls}">${esc(title)} <span class="collapse-chevron">▼</span></div>
+            <div class="brand-sub">${latest ? esc(latest.round) : ''}</div>
+          </div>
+          ${latest ? `
+            <div class="cup-summary-row">
+              <div><span style="color:var(--muted);font-size:11px;">Соперник:</span> <span class="${latestOppCls}">${esc(latest.opponent)}</span></div>
+              <div>${latestRight}</div>
+            </div>
+          ` : '<div class="brand-sub" style="margin-top:6px;">Нет игр</div>'}
+          <div class="collapse-body">
+            <div class="table-wrap" style="margin-top:8px;"><table>
+              <thead><tr><th>#</th><th>Раунд</th><th>Соперник</th><th class="num">Счёт</th></tr></thead>
+              <tbody>${games.length ? games.map((g, i) => {
+                const oppCls = g.status === 'win' ? 'opp-win' : (g.status === 'loss' ? 'opp-loss' : 'opp-other');
+                const scoreCell = g.leadText
+                  ? `${esc(g.score)} <span class="${g.status === 'win' ? 'lead-win' : (g.status === 'loss' ? 'lead-loss' : '')}" style="font-size:10px;">(${esc(g.leadText)})</span>`
+                  : esc(g.score);
+                return `<tr><td>${i + 1}</td><td>${esc(g.round)}</td><td class="${oppCls}">${esc(g.opponent)}</td><td class="num">${scoreCell}</td></tr>`;
+              }).join('') : '<tr><td colspan="4" class="center">Нет игр</td></tr>'}</tbody>
+            </table></div>
+          </div>
         </div>`;
     }
 
@@ -1194,8 +1237,10 @@
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div style="font-size:20px;font-weight:800;">${esc(pNick)}</div>
               <div class="profile-team-col">
-                ${teamBadge(pTeam)}
-                ${descLine}
+                <div class="profile-team-row">
+                  ${descLine}
+                  ${teamBadge(pTeam)}
+                </div>
                 ${divLine}
               </div>
             </div>
@@ -1379,7 +1424,7 @@
               <th class="col-team-narrow">Команда</th>
               <th class="sticky-nick">Игрок</th>
               ${pointsKey ? `<th>${esc(translateHeader(pointsKey))}</th>` : ''}
-              ${csNums.map(n => `<th class="center">КС${n}</th>`).join('')}
+              ${csNums.map(n => `<th class="center sortable" data-cs-header="${n}">КС${n}</th>`).join('')}
               ${otherKeys.map(k => `<th>${esc(translateHeader(k))}</th>`).join('')}
             </tr></thead>
             <tbody>${filteredRows.map(({ raw: r, csPlaces }) => {
@@ -1420,6 +1465,12 @@
           openChampionshipRankingModal(idx, td.dataset.champNick, rowsWithCs, rankKey, teamKey, nickKey, csNamesMap);
         };
       });
+      el.querySelectorAll('[data-cs-header]').forEach(th => {
+        th.onclick = () => {
+          const idx = Number(th.dataset.csHeader);
+          openChampionshipRankingModal(idx, myNick, rowsWithCs, rankKey, teamKey, nickKey, csNamesMap);
+        };
+      });
     }
 
     function getPlayerCsScore(nick, idx) {
@@ -1442,12 +1493,22 @@
             score: getPlayerCsScore(nick, idx)
           };
         })
-        .sort((a, b) => (a.val ?? Infinity) - (b.val ?? Infinity));
+        .sort((a, b) => {
+          const av = a.val !== null;
+          const bv = b.val !== null;
+          if (av && bv) return a.val - b.val;
+          if (av !== bv) return av ? -1 : 1;
+          const as = a.score !== null;
+          const bs = b.score !== null;
+          if (as && bs) return b.score - a.score;
+          if (as !== bs) return as ? -1 : 1;
+          return (toNum(a.place) ?? Infinity) - (toNum(b.place) ?? Infinity);
+        });
 
       const csName = csNamesMap.get(idx);
       const title = csName ? `КС${idx} · ${csName}` : `КС${idx}`;
 
-      openModal(`Рейтинг · ${title}`, `<div class="table-wrap"><table>
+      openModal(`Рейтинг · ${title}`, `<div class="modal-table-wrap"><table>
         <thead><tr><th>М</th><th>Команда</th><th>Игрок</th><th class="center">КС${idx}</th><th class="num">Результат</th></tr></thead>
         <tbody>${ranked.map(item => {
           const pCls = placeClass(item.val);
@@ -1486,10 +1547,21 @@
         ? `<div>Игра 2: <strong>${intStr(m.leg2_p1)} : ${intStr(m.leg2_p2)}</strong></div>`
         : '';
 
-      const legsHtml = (m.isTwoLegs && (leg1Line || leg2Line)) ? `
+      let leadInfoLine = '';
+      if (m.isTwoLegs && m.hasLeg1 && !m.hasLeg2) {
+        const diff = m.leg1_p1 - m.leg1_p2;
+        if (diff > 0) leadInfoLine = `<div class="lead-line lead-win">${esc(m.p1 || 'Игрок 1')} ведёт ${intStr(diff)} очков</div>`;
+        else if (diff < 0) leadInfoLine = `<div class="lead-line lead-loss">${esc(m.p2 || 'Игрок 2')} ведёт ${intStr(Math.abs(diff))} очков</div>`;
+      } else if (m.isTwoLegs && !m.hasLeg1 && m.hasLeg2) {
+        const diff = m.leg2_p1 - m.leg2_p2;
+        if (diff > 0) leadInfoLine = `<div class="lead-line lead-win">${esc(m.p1 || 'Игрок 1')} ведёт ${intStr(diff)} очков</div>`;
+        else if (diff < 0) leadInfoLine = `<div class="lead-line lead-loss">${esc(m.p2 || 'Игрок 2')} ведёт ${intStr(Math.abs(diff))} очков</div>`;
+      }
+      const legsHtml = (m.isTwoLegs && (leg1Line || leg2Line || leadInfoLine)) ? `
         <div class="legs-detail">
           ${leg1Line}
           ${leg2Line}
+          ${leadInfoLine}
         </div>
       ` : '';
 
@@ -1542,7 +1614,11 @@
       });
 
       if (!selectedCupRound || !stageMap.has(selectedCupRound)) {
-        let pick = stages[stages.length - 1];
+        let pick = stages[0];
+        for (let i = stages.length - 1; i >= 0; i--) {
+          const hasAnyMatches = stages[i].items.some(it => it.matches && it.matches.length > 0);
+          if (hasAnyMatches) { pick = stages[i]; break; }
+        }
         for (let i = stages.length - 1; i >= 0; i--) {
           const hasMy = stages[i].items.some(it =>
             it.matches.some(m => (normNick(m.p1) === normNick(myNick) || normNick(m.p2) === normNick(myNick)) && m.total1 !== null && m.total2 !== null)
