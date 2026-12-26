@@ -463,7 +463,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.22';
+    const APP_VERSION = 'v3.23';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -1138,10 +1138,73 @@
       `;
     }
 
-    function renderCupHistoryCard(title, games, cardCls, titleCls) {
+    function computeCupStandings(sourceObj) {
+      const rounds = getCupRounds(sourceObj);
+      if (!rounds.length) return { finished: false, placements: new Map(), list: [] };
+      const tKey = (sourceObj === DB?.double_cup || sourceObj === DB?.reserve_cup || sourceObj === DB?.cup_reserve || sourceObj === DB?.cup_double)
+        ? 'double_cup'
+        : 'cup';
+      const playerStats = new Map();
+      const ensure = (nick) => {
+        const key = normNick(nick);
+        if (!key) return null;
+        if (!playerStats.has(key)) {
+          playerStats.set(key, { nick: nick.trim(), roundIdx: -1, roundName: '', stage: '', wins: 0, losses: 0, points: 0, eliminated: false });
+        }
+        return playerStats.get(key);
+      };
+
+      let totalMatches = 0;
+      let finishedMatches = 0;
+      let lastRoundWithMatches = -1;
+
+      rounds.forEach((rnd, rIdx) => {
+        const rawName = rnd.name || rnd.round || `Раунд ${rIdx + 1}`;
+        const meta = getCupRoundMeta(tKey, rIdx, rawName);
+        const matches = extractAllRoundMatches(rnd);
+        if (matches.length) lastRoundWithMatches = rIdx;
+        matches.forEach(m => {
+          totalMatches++;
+          const hasResult = !m.isPendingTwoLegs && m.total1 !== null && m.total2 !== null;
+          if (hasResult) finishedMatches++;
+          const s1 = ensure(m.p1);
+          const s2 = ensure(m.p2);
+          if (s1) { s1.roundIdx = Math.max(s1.roundIdx, rIdx); s1.roundName = meta?.short_name || rawName; s1.stage = meta?.stage || rawName; s1.points += (m.total1 ?? 0); }
+          if (s2) { s2.roundIdx = Math.max(s2.roundIdx, rIdx); s2.roundName = meta?.short_name || rawName; s2.stage = meta?.stage || rawName; s2.points += (m.total2 ?? 0); }
+          if (hasResult) {
+            if (m.total1 > m.total2) {
+              if (s1) { s1.wins++; s1.eliminated = false; }
+              if (s2) { s2.losses++; s2.eliminated = true; }
+            } else if (m.total2 > m.total1) {
+              if (s2) { s2.wins++; s2.eliminated = false; }
+              if (s1) { s1.losses++; s1.eliminated = true; }
+            }
+          }
+        });
+      });
+
+      const list = [...playerStats.values()].sort((a, b) => {
+        if (a.roundIdx !== b.roundIdx) return b.roundIdx - a.roundIdx;
+        if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+        if (a.wins !== b.wins) return b.wins - a.wins;
+        return b.points - a.points;
+      });
+
+      const placements = new Map();
+      list.forEach((item, i) => {
+        const place = i + 1;
+        const stageLabel = place === 1 ? '1 место' : (place === 2 ? '2 место' : (place === 3 ? '3 место' : (item.stage ? `выход в ${item.stage}` : `${place} место`)));
+        placements.set(normNick(item.nick), { place, label: `${place} место · ${stageLabel}`, shortLabel: `${place} место` });
+      });
+
+      const finished = totalMatches > 0 && finishedMatches === totalMatches && lastRoundWithMatches === rounds.length - 1;
+      return { finished, placements, list };
+    }
+
+    function renderCupHistoryCard(title, games, cardCls, titleCls, finishedPlace = null) {
       const latest = games.length ? games[games.length - 1] : null;
       const isEliminated = latest && latest.status === 'loss' && !latest.note;
-      const headerRight = isEliminated ? 'выбыл из кубка' : (latest ? latest.round : '');
+      const headerRight = finishedPlace ? finishedPlace.label : (isEliminated ? 'выбыл из кубка' : (latest ? latest.round : ''));
       const latestOppCls = latest ? (latest.status === 'win' ? 'opp-win' : (latest.status === 'loss' ? 'opp-loss' : 'opp-other')) : '';
       const latestRight = latest
         ? (latest.leadText
@@ -1233,6 +1296,10 @@
       const reserveSrc = DB?.reserve_cup || DB?.cup_reserve || DB?.double_cup || DB?.cup_double;
       const cupGames = extractPlayerCupGames(pNick, cupSrc);
       const reserveGames = extractPlayerCupGames(pNick, reserveSrc);
+      const cupStand = computeCupStandings(cupSrc);
+      const reserveStand = computeCupStandings(reserveSrc);
+      const cupPlace = cupStand.finished ? (cupStand.placements.get(normNick(pNick)) || null) : null;
+      const reservePlace = reserveStand.finished ? (reserveStand.placements.get(normNick(pNick)) || null) : null;
 
       const avgCsText = avgCs === null ? '—' : `${intStr(avgCs)}`;
       const avgKmText = avgChest === null ? '—' : `${intStr(avgChest)} км`;
@@ -1274,8 +1341,8 @@
         </div>
         ${renderSeriesBlock('Результаты КС', csSeries, avgCsText, '', false, 'кс', normCs)}
         ${renderSeriesBlock('Сундуки', kmSeries, avgKmText, ' км', true, 'сундук', normKm)}
-        ${renderCupHistoryCard('Результаты в кубке', cupGames, 'card-cup-main', '')}
-        ${reserveGames.length ? renderCupHistoryCard('Результаты в кубке дубля', reserveGames, 'card-cup-reserve', 'card-title-reserve') : ''}`;
+        ${renderCupHistoryCard('Результаты в кубке', cupGames, 'card-cup-main', '', cupPlace)}
+        ${reserveGames.length ? renderCupHistoryCard('Результаты в кубке дубля', reserveGames, 'card-cup-reserve', 'card-title-reserve', reservePlace) : ''}`;
     }
 
     function renderUnlinkedProfileHtml(tgId) {
@@ -1322,11 +1389,7 @@
     function renderProfile() {
       const el = document.getElementById('tab-profile');
       if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
-      if (!currentPlayerNicks.length) {
-        el.innerHTML = renderUnlinkedProfileHtml(currentTgId);
-        return;
-      }
-      const activeNick = resolveCurrentNick();
+      const activeNick = resolveCurrentNick() || (currentTgId ? String(currentTgId) : 'Гость');
       el.innerHTML = buildProfileHtml(activeNick);
       bindNickDropdowns();
     }
@@ -1650,6 +1713,39 @@
         selectedCupRound = pick.id;
       }
 
+      if (selectedCupRound === '__RESULTS__') {
+        const stand = computeCupStandings(getCupSource());
+        const rowsHtml = stand.list.length ? stand.list.map((item, idx) => {
+          const place = idx + 1;
+          const isMe = normNick(item.nick) === normNick(myNick);
+          const stageInfo = place === 1 ? '1 место' : (place === 2 ? '2 место' : (place === 3 ? '3 место' : (item.stage ? `выход в ${item.stage}` : `${place} место`)));
+          return `<tr class="${isMe ? 'row-highlight' : ''}">
+            <td class="col-rank-narrow"><span class="place-pill ${placeClass(place)}">${place}</span></td>
+            <td>${esc(item.nick)}</td>
+            <td>${esc(stageInfo)}</td>
+            <td class="num">${item.wins}</td>
+            <td class="num">${intStr(item.points)}</td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="5" class="center">Нет данных</td></tr>';
+
+        el.innerHTML = `
+          <div class="chips" id="cup-rounds-chips">${stages.map(s => `
+            <button class="chip ${s.id === selectedCupRound ? 'active' : ''}" data-round="${esc(s.id)}">${esc(['1/32', '1/16', '1/8', '1/4', '1/2'].includes(s.id) ? s.id : s.label)}</button>
+          `).join('')}<button class="chip active" data-round="__RESULTS__">Итоги</button></div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px;">Итоги кубка</div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>М</th><th>Игрок</th><th>Стадия</th><th class="num">Побед</th><th class="num">Очки</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table></div>
+          </div>`;
+        const chipsWrap = document.getElementById('cup-rounds-chips');
+        chipsWrap.querySelectorAll('[data-round]').forEach(btn => {
+          btn.onclick = () => { selectedCupRound = btn.dataset.round; renderCup(); };
+        });
+        return;
+      }
+
       const activeStage = stageMap.get(selectedCupRound) || stages[0];
       const bracketRank = it => (it.bracket === 'upper' ? 0 : (it.bracket === 'lower' ? 1 : 2));
       const sortedBlocks = [...activeStage.items].sort((a, b) => {
@@ -1660,7 +1756,7 @@
       el.innerHTML = `
         <div class="chips" id="cup-rounds-chips">${stages.map(s => `
           <button class="chip ${s.id === selectedCupRound ? 'active' : ''}" data-round="${esc(s.id)}">${esc(['1/32', '1/16', '1/8', '1/4', '1/2'].includes(s.id) ? s.id : s.label)}</button>
-        `).join('')}</div>
+        `).join('')}<button class="chip ${selectedCupRound === '__RESULTS__' ? 'active' : ''}" data-round="__RESULTS__">Итоги</button></div>
         ${sortedBlocks.map(block => {
           const title = block.shortName || block.bracketName || block.rawName;
           const bCls = block.bracket === 'upper' ? 'bracket-upper' : (block.bracket === 'lower' ? 'bracket-lower' : '');
@@ -2089,7 +2185,12 @@
         const avgGarage = avg(teamPlayers.map(p => p.garage_start ?? p.garage ?? p.garage_power ?? p.gp ?? p.garage_score));
         const activeTeamPlayers = teamPlayers.filter(p => !isPlayerInactive(p.nickname || p.name, p));
         const avgPlayerCs = avg(activeTeamPlayers.map(p => toNum(p.avg_cs) ?? avg(extractPlayerSeries(p, ['combined_cs', 'cs_results', 'cs_history', 'cs']).map(x => x.value))));
-        return { team, avgCs: avg(tCs.map(r => r.our_score)), avgCh: avg(tCh.map(c => c.chest_value ?? c.value)), avgGarage, avgPlayerCs, tCs, tCh };
+        const validCs = tCs.filter(r => toNum(r.our_score) !== null && toNum(r.opponent_score) !== null);
+        const winsCount = validCs.filter(r => toNum(r.our_score) > toNum(r.opponent_score)).length;
+        const wins3000Count = validCs.filter(r => toNum(r.our_score) > toNum(r.opponent_score) && toNum(r.our_score) >= 3000).length;
+        const winPct = validCs.length ? Math.round((winsCount / validCs.length) * 100) : null;
+        const win3000Pct = validCs.length ? Math.round((wins3000Count / validCs.length) * 100) : null;
+        return { team, avgCs: avg(tCs.map(r => r.our_score)), avgCh: avg(tCh.map(c => c.chest_value ?? c.value)), avgGarage, avgPlayerCs, winPct, win3000Pct, tCs, tCh };
       }).sort((a, b) => {
         const order = (name) => {
           const m = String(name || '').trim().toLowerCase().match(/sg\s*(\d+)/);
@@ -2112,17 +2213,17 @@
         return 'chest-mid';
       };
 
-      if (selectedTeamTab !== 'ALL' && !teamStats.some(x => x.team === selectedTeamTab)) {
-        selectedTeamTab = 'ALL';
+      const myNick = resolveCurrentNick();
+      const myTeam = getPlayerRecord(myNick)?.current_team || getPlayerRecord(myNick)?.team || findPlayerInLeaderboards(myNick).team || '';
+      if (!selectedTeamTab || selectedTeamTab === 'ALL' || !teamStats.some(x => x.team === selectedTeamTab)) {
+        const matched = teamStats.find(x => normNick(x.team) === normNick(myTeam));
+        selectedTeamTab = (matched || teamStats[0]).team;
       }
-      const visibleTeams = selectedTeamTab === 'ALL'
-        ? teamStats
-        : teamStats.filter(x => x.team === selectedTeamTab);
+      const visibleTeams = teamStats.filter(x => x.team === selectedTeamTab);
 
       el.innerHTML = `
         <div class="sticky-filter-bar">
           <div class="chips" id="team-tab-chips">
-            <button class="chip ${selectedTeamTab === 'ALL' ? 'active' : ''}" data-team-filter="ALL">Все</button>
             ${teamStats.map(t => {
               const active = selectedTeamTab === t.team;
               const st = getTeamStyle(t.team);
@@ -2154,6 +2255,8 @@
                   ${t.avgCh !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">сундук</span><div class="team-avg chest clickable" data-open-team-km="${esc(t.team)}">${Math.round(t.avgCh)}</div></div>` : ''}
                   ${t.avgCs !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">очки в кс</span><div class="team-avg clickable" data-open-team-cs="${esc(t.team)}">${Math.round(t.avgCs)}</div></div>` : ''}
                   ${t.avgPlayerCs !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">сред. кс</span><div class="team-avg">${Math.round(t.avgPlayerCs)}</div></div>` : ''}
+                  ${t.winPct !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">побед</span><div class="team-avg">${t.winPct}%</div></div>` : ''}
+                  ${t.win3000Pct !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">побед 3000+</span><div class="team-avg">${t.win3000Pct}%</div></div>` : ''}
                 </div>
               </div>
               <div class="team-section-lbl sticky-sub">КС</div>
