@@ -402,125 +402,35 @@
     .team-results-col.tight .score-chip.hist-chip:only-child,
     .team-results-col.tight .chest-chip.hist-chip:only-child { border-radius: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
     .team-metric-lbl { font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap; text-align: right; }
-
-
-    /* HCR2 Gaming / Racing Premium theme */
-    .hcr-header {
-      background: linear-gradient(180deg, rgba(16, 42, 98, 0.96), rgba(7, 17, 43, 0.96)) !important;
-      border-bottom: 1px solid rgba(250, 204, 21, 0.35) !important;
-      box-shadow: 0 6px 20px rgba(2, 6, 23, 0.55);
-    }
-    .hcr-brand-block { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .hcr-emblem { flex-shrink: 0; filter: drop-shadow(0 2px 8px rgba(250, 204, 21, 0.35)); }
-
+    /* Активные фильтры команд — жёлтое выделение */
     .chip.active,
     .chip.team-chip.active {
-      background: linear-gradient(180deg, #fde047 0%, #eab308 55%, #ca8a04 100%) !important;
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%) !important;
       color: #0b1633 !important;
       border-color: #fef08a !important;
-      box-shadow: 0 0 0 2px rgba(254, 240, 138, 0.55), 0 4px 14px rgba(234, 179, 8, 0.45) !important;
-      font-weight: 900 !important;
+      box-shadow: 0 0 0 2px rgba(254, 240, 138, 0.45), 0 3px 10px rgba(234, 179, 8, 0.35) !important;
+      font-weight: 800 !important;
     }
 
-    .team-hero-banner {
-      position: relative;
-      overflow: hidden;
-      border-radius: 12px;
-      border: 1px solid rgba(147, 197, 253, 0.38);
-      background: linear-gradient(180deg, #1d4ed8 0%, #0f2966 58%, #14532d 59%, #166534 100%);
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .team-hero-banner::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image: repeating-linear-gradient(
-        -45deg,
-        rgba(255, 255, 255, 0.04) 0,
-        rgba(255, 255, 255, 0.04) 8px,
-        transparent 8px,
-        transparent 16px
-      );
-      pointer-events: none;
-    }
-    .team-hero-copy { position: relative; z-index: 1; font-size: 12px; font-weight: 800; color: #fef9c3; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
-    .team-hero-art { position: relative; z-index: 1; flex-shrink: 0; }
-
-    .hcr-stat-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(6, 13, 31, 0.78);
-      border: 1px solid rgba(147, 197, 253, 0.35);
-      border-radius: 999px;
-      padding: 3px 9px;
-      font-size: 12px;
-      font-weight: 800;
-      color: #ffffff;
-      font-variant-numeric: tabular-nums;
-    }
-    .hcr-stat-pill.gold { border-color: rgba(250, 204, 21, 0.65); color: #fde047; }
-
-    .team-results-col.tight .score-chip.hist-chip {
-      background: rgba(8, 18, 44, 0.92) !important;
-      border-color: rgba(148, 163, 184, 0.22) !important;
-    }
-    .team-results-col.tight .score-chip.hist-chip.cell-loss .chip-fill { background: linear-gradient(90deg, #dc2626, #f97316); }
-    .team-results-col.tight .score-chip.hist-chip.cell-win-1 .chip-fill { background: linear-gradient(90deg, #eab308, #a3e635); }
-    .team-results-col.tight .score-chip.hist-chip.cell-win-2 .chip-fill { background: linear-gradient(90deg, #16a34a, #4ade80); }
-    .team-results-col.tight .score-chip.hist-chip.cell-win-3 .chip-fill { background: linear-gradient(90deg, #059669, #34d399); }
-
-    .chests-showcase-card {
-      margin-top: 10px;
-      border-radius: 12px;
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      background: linear-gradient(180deg, rgba(30, 58, 138, 0.55), rgba(10, 20, 48, 0.96));
-      padding: 8px;
-    }
-    .chests-showcase-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      margin-bottom: 6px; padding: 2px 4px;
-    }
-    .chests-showcase-title {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px;
-      color: #fde047;
-    }
-
+    /* Нижняя навигация — жёлтая обводка и заливка активной вкладки */
     nav .nav-btn.active {
-      color: #facc15 !important;
-      background: radial-gradient(circle at center, rgba(250, 204, 21, 0.22), transparent 72%);
-      border-radius: 10px;
-      text-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+      color: #fef08a !important;
+      background: rgba(250, 204, 21, 0.16) !important;
+      border: 1.5px solid #facc15 !important;
+      border-radius: 10px !important;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.3), inset 0 0 8px rgba(250, 204, 21, 0.12) !important;
     }
+
+
 
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
-  <header class="hcr-header">
-    <div class="hcr-brand-block">
-      <div class="hcr-emblem" aria-hidden="true">
-        <svg viewBox="0 0 48 48" width="38" height="38">
-          <path d="M24 3 L41 10 L38 30 L24 45 L10 30 L7 10 Z" fill="url(#goldGrad)" stroke="#fef08a" stroke-width="2"/>
-          <path d="M24 7 L36 12.5 L33.8 28.5 L24 40 L14.2 28.5 L12 12.5 Z" fill="#0b1d47"/>
-          <path d="M16 12 L20 7 L24 10 L28 7 L32 12 Z" fill="#facc15"/>
-          <text x="24" y="28" text-anchor="middle" fill="#fde047" font-size="11" font-weight="900" font-family="Arial, sans-serif">SG</text>
-          <defs>
-            <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#fde047"/>
-              <stop offset="100%" stop-color="#d97706"/>
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
-      <div>
-        <div class="brand-title" id="app-title">SIGNAL · Сезон</div>
-        <div class="brand-sub" id="app-meta">Загрузка dashboard_data.json...</div>
-      </div>
+  <header>
+    <div>
+      <div class="brand-title" id="app-title">Сезон</div>
+      <div class="brand-sub" id="app-meta">Загрузка dashboard_data.json...</div>
     </div>
     <div class="user-pill" id="user-badge">Гость</div>
   </header>
@@ -573,7 +483,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.24';
+    const APP_VERSION = 'v3.25';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -2346,19 +2256,6 @@
             }).join('')}
           </div>
         </div>
-
-        <div class="team-hero-banner">
-          <div class="team-hero-copy">HILL CLIMB RACING 2 · КОМАНДНЫЙ ТЕЛЕМЕТРИЯ-ЦЕНТР</div>
-          <div class="team-hero-art" aria-hidden="true">
-            <svg viewBox="0 0 110 34" width="104" height="32">
-              <path d="M0 30 Q30 16 62 24 T110 20 L110 34 L0 34 Z" fill="#15803d"/>
-              <path d="M88 5 L88 23 M88 5 L102 9 L88 14 Z" fill="#f8fafc"/>
-              <path d="M18 22 L24 14 L46 14 L54 19 L62 20 L62 25 L18 25 Z" fill="#ef4444" stroke="#fecaca" stroke-width="1"/>
-              <circle cx="27" cy="26" r="5.5" fill="#0f172a" stroke="#facc15" stroke-width="1.5"/>
-              <circle cx="53" cy="26" r="5.5" fill="#0f172a" stroke="#facc15" stroke-width="1.5"/>
-            </svg>
-          </div>
-        </div>
         <div class="teams-grid ${visibleTeams.length === 1 ? 'single-team' : ''}">
           ${visibleTeams.map((t) => {
             const csRank = csOrder.indexOf(t.team) >= 0 ? csOrder.indexOf(t.team) + 1 : null;
@@ -2395,32 +2292,20 @@
                 }).join('')}
               </div>
               ${t.tCh.length ? `
-                <div class="chests-showcase-card">
-                  <div class="chests-showcase-head">
-                    <div class="chests-showcase-title">
-                      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                        <rect x="2" y="7" width="20" height="14" rx="3" fill="#d97706" stroke="#fde047" stroke-width="1.5"/>
-                        <path d="M2 12 H22" stroke="#fef08a" stroke-width="1.8"/>
-                        <rect x="10" y="10" width="4" height="5" rx="1" fill="#facc15"/>
-                      </svg>
-                      <span>Сундуки</span>
-                    </div>
-                    <span class="hcr-stat-pill gold">${t.avgCh !== null ? `${Math.round(t.avgCh)} км` : '—'}</span>
-                  </div>
-                  <div class="team-results-col tight">
-                    ${t.tCh.map(c => {
-                      const num = c.chest_number ?? c.tour ?? c.number;
-                      const val = toNum(c.chest_value ?? c.value) ?? 0;
-                      const pct = Math.max(0, Math.min(100, Math.round(((val - 10) / (40 - 10)) * 100)));
-                      let barColor = '#ef4444';
-                      if (val >= 18) {
-                        const tNorm = Math.max(0, Math.min(1, (val - 18) / (40 - 18)));
-                        const hue = Math.round(48 + tNorm * (142 - 48));
-                        barColor = `hsl(${hue}, 82%, ${Math.round(52 - tNorm * 10)}%)`;
-                      }
-                      return `<button class="chest-chip hist-chip" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}"><span class="chip-num">#${esc(num)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%;background:${barColor};"></div></div><span class="chip-val">${intStr(val)}</span></button>`;
-                    }).join('')}
-                  </div>
+                <div class="team-section-lbl sticky-sub" style="margin-top:10px;">Сундуки</div>
+                <div class="team-results-col tight">
+                  ${t.tCh.map(c => {
+                    const num = c.chest_number ?? c.tour ?? c.number;
+                    const val = toNum(c.chest_value ?? c.value) ?? 0;
+                    const pct = Math.max(0, Math.min(100, Math.round(((val - 10) / (40 - 10)) * 100)));
+                    let barColor = '#ef4444';
+                    if (val >= 18) {
+                      const tNorm = Math.max(0, Math.min(1, (val - 18) / (40 - 18)));
+                      const hue = Math.round(48 + tNorm * (142 - 48));
+                      barColor = `hsl(${hue}, 82%, ${Math.round(52 - tNorm * 10)}%)`;
+                    }
+                    return `<button class="chest-chip hist-chip" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}"><span class="chip-num">#${esc(num)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%;background:${barColor};"></div></div><span class="chip-val">${intStr(val)}</span></button>`;
+                  }).join('')}
                 </div>
               ` : ''}
             </div>`;
