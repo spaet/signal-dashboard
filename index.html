@@ -388,6 +388,21 @@
     .modal-table-wrap { overflow-x: auto; overflow-y: auto; max-height: 68vh; border-radius: 10px; border: 1px solid var(--border); background: rgba(6, 13, 31, 0.65); }
     .modal-table-wrap thead th { position: sticky; top: 0; z-index: 5; background: #183069; }
 
+
+    .garage-sub { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+    .team-results-col.tight { gap: 0; }
+    .team-results-col.tight .score-chip.hist-chip,
+    .team-results-col.tight .chest-chip.hist-chip {
+      border-radius: 0; border-bottom: none; padding: 4px 8px;
+    }
+    .team-results-col.tight .score-chip.hist-chip:first-child,
+    .team-results-col.tight .chest-chip.hist-chip:first-child { border-radius: 8px 8px 0 0; }
+    .team-results-col.tight .score-chip.hist-chip:last-child,
+    .team-results-col.tight .chest-chip.hist-chip:last-child { border-radius: 0 0 8px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .team-results-col.tight .score-chip.hist-chip:only-child,
+    .team-results-col.tight .chest-chip.hist-chip:only-child { border-radius: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .team-metric-lbl { font-size: 10px; font-weight: 800; color: var(--muted); min-width: 24px; text-align: right; }
+
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
   </style>
 </head>
@@ -448,7 +463,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.20';
+    const APP_VERSION = 'v3.21';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -1067,7 +1082,7 @@
               if (myScore > oppScore) status = 'win';
               else if (myScore < oppScore) status = 'loss';
             }
-            out.push({ round: displayRound, opponent: opp || '—', score: scoreText, status, note, leadText });
+            out.push({ round: displayRound, stage: meta?.stage || rawName, mode: tKey === 'double_cup' ? 'reserve' : 'cup', opponent: opp || '—', score: scoreText, status, note, leadText });
           }
         });
       });
@@ -1125,6 +1140,8 @@
 
     function renderCupHistoryCard(title, games, cardCls, titleCls) {
       const latest = games.length ? games[games.length - 1] : null;
+      const isEliminated = latest && latest.status === 'loss' && !latest.note;
+      const headerRight = isEliminated ? 'выбыл из кубка' : (latest ? latest.round : '');
       const latestOppCls = latest ? (latest.status === 'win' ? 'opp-win' : (latest.status === 'loss' ? 'opp-loss' : 'opp-other')) : '';
       const latestRight = latest
         ? (latest.leadText
@@ -1135,10 +1152,10 @@
         <div class="card collapse-card ${cardCls}">
           <div class="card-head" onclick="this.parentElement.classList.toggle('open')">
             <div class="card-title ${titleCls}">${esc(title)} <span class="collapse-chevron">▼</span></div>
-            <div class="brand-sub">${latest ? esc(latest.round) : ''}</div>
+            <div class="brand-sub" style="${isEliminated ? 'color:#f9a8d4;font-weight:700;' : ''}">${esc(headerRight)}</div>
           </div>
           ${latest ? `
-            <div class="cup-summary-row">
+            <div class="cup-summary-row clickable" data-jump-cup-mode="${esc(latest.mode)}" data-jump-cup-stage="${esc(latest.stage)}">
               <div><span style="color:var(--muted);font-size:11px;">Соперник:</span> <span class="${latestOppCls}">${esc(latest.opponent)}</span></div>
               <div>${latestRight}</div>
             </div>
@@ -1151,7 +1168,7 @@
                 const scoreCell = g.leadText
                   ? `${esc(g.score)} <span class="${g.status === 'win' ? 'lead-win' : (g.status === 'loss' ? 'lead-loss' : '')}" style="font-size:10px;">(${esc(g.leadText)})</span>`
                   : esc(g.score);
-                return `<tr><td>${i + 1}</td><td>${esc(g.round)}</td><td class="${oppCls}">${esc(g.opponent)}</td><td class="num">${scoreCell}</td></tr>`;
+                return `<tr class="clickable" data-jump-cup-mode="${esc(g.mode)}" data-jump-cup-stage="${esc(g.stage)}"><td>${i + 1}</td><td>${esc(g.round)}</td><td class="${oppCls}">${esc(g.opponent)}</td><td class="num">${scoreCell}</td></tr>`;
               }).join('') : '<tr><td colspan="4" class="center">Нет игр</td></tr>'}</tbody>
             </table></div>
           </div>
@@ -1231,12 +1248,17 @@
       const lbLabel = pTeam ? `Лидерборд в ${pTeam}` : 'Лидерборд';
       const avgKmCls = (normKm !== null && avgChest !== null) ? (avgChest >= normKm ? 'norm-good' : 'norm-low') : '';
 
+      const garageVal = player.garage ?? player.garage_power ?? player.gp ?? player.garage_score ?? null;
+      const garageText = garageVal !== null && garageVal !== '' ? String(garageVal) : '—';
       return `
         <div class="profile-sticky">
           <div class="card" style="margin-bottom:8px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-              <div style="font-size:20px;font-weight:800;">${esc(pNick)}</div>
-              <div class="profile-team-col">
+              <div>
+                <div style="font-size:20px;font-weight:800;">${esc(pNick)}</div>
+                <div class="garage-sub">Гараж: ${esc(garageText)}</div>
+              </div>
+              <div class="profile-team-col clickable" data-jump-team="${esc(pTeam)}">
                 <div class="profile-team-row">
                   ${descLine}
                   ${teamBadge(pTeam)}
@@ -1246,8 +1268,8 @@
             </div>
           </div>
           <div class="kpi-grid" style="margin-bottom:0;">
-            <div class="kpi"><div class="kpi-label">${esc(lbLabel)}</div><div class="kpi-val">${esc(lbRankText)}</div></div>
-            <div class="kpi"><div class="kpi-label">Чемпионат (место / очки)</div><div class="kpi-val">${esc(champInfo.rank)} / ${esc(champInfo.points)}</div></div>
+            <div class="kpi clickable" data-jump-lb="${esc(lbInfo.team || pTeam)}"><div class="kpi-label">${esc(lbLabel)}</div><div class="kpi-val">${esc(lbRankText)}</div></div>
+            <div class="kpi clickable" data-jump-champ="1"><div class="kpi-label">Чемпионат (место / очки)</div><div class="kpi-val">${esc(champInfo.rank)} / ${esc(champInfo.points)}</div></div>
           </div>
         </div>
         ${renderSeriesBlock('Результаты КС', csSeries, avgCsText, '', false, 'кс', normCs)}
@@ -2059,10 +2081,15 @@
       const teams = [...new Set([...csResults.map(r => r.team), ...chests.map(c => c.team)].filter(Boolean))].slice(0, 4);
       if (!teams.length) { el.innerHTML = `<div class="card empty">Нет данных по командам</div>`; return; }
 
+      const allPlayers = Array.isArray(DB?.players) ? DB.players : [];
       const teamStats = teams.map(team => {
         const tCs = csResults.filter(r => r.team === team && toNum(r.our_score) !== null).sort((a, b) => (toNum(a.cs_number) ?? 0) - (toNum(b.cs_number) ?? 0));
         const tCh = chests.filter(c => c.team === team && toNum(c.chest_value ?? c.value) !== null).sort((a, b) => (toNum(a.chest_number ?? a.tour ?? a.number) ?? 0) - (toNum(b.chest_number ?? b.tour ?? b.number) ?? 0));
-        return { team, avgCs: avg(tCs.map(r => r.our_score)), avgCh: avg(tCh.map(c => c.chest_value ?? c.value)), tCs, tCh };
+        const teamPlayers = allPlayers.filter(p => normNick(p.current_team || p.team) === normNick(team));
+        const avgGarage = avg(teamPlayers.map(p => p.garage ?? p.garage_power ?? p.gp ?? p.garage_score));
+        const activeTeamPlayers = teamPlayers.filter(p => !isPlayerInactive(p.nickname || p.name, p));
+        const avgPlayerCs = avg(activeTeamPlayers.map(p => toNum(p.avg_cs) ?? avg(extractPlayerSeries(p, ['combined_cs', 'cs_results', 'cs_history', 'cs']).map(x => x.value))));
+        return { team, avgCs: avg(tCs.map(r => r.our_score)), avgCh: avg(tCh.map(c => c.chest_value ?? c.value)), avgGarage, avgPlayerCs, tCs, tCh };
       }).sort((a, b) => {
         const order = (name) => {
           const m = String(name || '').trim().toLowerCase().match(/sg\s*(\d+)/);
@@ -2122,12 +2149,14 @@
                   ${ts?.division ? `<div class="team-card-div-small">див. ${esc(ts.division)}</div>` : ''}
                 </div>
                 <div class="team-avgs">
-                  ${t.avgCs !== null ? `<div class="team-avg-row"><span class="team-avg-rank">${csRank ? `${csRank}м` : ''}</span><div class="team-avg clickable" data-open-team-cs="${esc(t.team)}">${Math.round(t.avgCs)}</div></div>` : ''}
-                  ${t.avgCh !== null ? `<div class="team-avg-row"><span class="team-avg-rank">${chRank ? `${chRank}м` : ''}</span><div class="team-avg chest clickable" data-open-team-km="${esc(t.team)}">${Math.round(t.avgCh)}</div></div>` : ''}
+                  ${t.avgCs !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">КС</span><div class="team-avg clickable" data-open-team-cs="${esc(t.team)}">${Math.round(t.avgCs)}</div></div>` : ''}
+                  ${t.avgCh !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">КМ</span><div class="team-avg chest clickable" data-open-team-km="${esc(t.team)}">${Math.round(t.avgCh)}</div></div>` : ''}
+                  ${t.avgGarage !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">Гар</span><div class="team-avg">${Math.round(t.avgGarage)}</div></div>` : ''}
+                  ${t.avgPlayerCs !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">Ср</span><div class="team-avg">${Math.round(t.avgPlayerCs)}</div></div>` : ''}
                 </div>
               </div>
               <div class="team-section-lbl sticky-sub">КС</div>
-              <div class="team-results-col">
+              <div class="team-results-col tight">
                 ${t.tCs.map(r => {
                   const score = toNum(r.our_score) ?? 0;
                   const pct = Math.max(0, Math.min(100, Math.round((score / 4500) * 100)));
@@ -2136,7 +2165,7 @@
               </div>
               ${t.tCh.length ? `
                 <div class="team-section-lbl sticky-sub" style="margin-top:10px;">Сундуки</div>
-                <div class="team-results-col">
+                <div class="team-results-col tight">
                   ${t.tCh.map(c => {
                     const num = c.chest_number ?? c.tour ?? c.number;
                     const val = toNum(c.chest_value ?? c.value) ?? 0;
@@ -2262,6 +2291,49 @@
     document.getElementById('retry-btn').onclick = loadData;
     document.getElementById('modal-close').onclick = closeModal;
     document.getElementById('modal-bg').onclick = (e) => { if (e.target.id === 'modal-bg') closeModal(); };
+
+    document.addEventListener('click', (e) => {
+      const teamEl = e.target.closest('[data-jump-team]');
+      if (teamEl) {
+        const t = teamEl.dataset.jumpTeam;
+        closeModal();
+        if (t) selectedTeamTab = t;
+        switchTab('team');
+        renderTeam();
+        return;
+      }
+      const lbEl = e.target.closest('[data-jump-lb]');
+      if (lbEl) {
+        const t = lbEl.dataset.jumpLb;
+        closeModal();
+        if (t) selectedLbTeam = t;
+        lbMode = 'boards';
+        document.querySelectorAll('.lb-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.lbMode === lbMode));
+        switchTab('leaderboards');
+        renderLeaderboards();
+        return;
+      }
+      const chEl = e.target.closest('[data-jump-champ]');
+      if (chEl) {
+        closeModal();
+        switchTab('championship');
+        renderChampionship();
+        return;
+      }
+      const cupEl = e.target.closest('[data-jump-cup-mode][data-jump-cup-stage]');
+      if (cupEl) {
+        const m = cupEl.dataset.jumpCupMode;
+        const st = cupEl.dataset.jumpCupStage;
+        closeModal();
+        cupMode = m === 'reserve' ? 'reserve' : 'cup';
+        selectedCupRound = st || null;
+        document.querySelectorAll('.cup-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.cup === cupMode));
+        switchTab('cup');
+        renderCup();
+        return;
+      }
+    });
+
 
     if (!isTelegramMiniApp()) {
       window.location.replace(TELEGRAM_BOT_URL);
