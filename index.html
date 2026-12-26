@@ -401,7 +401,7 @@
     .team-results-col.tight .chest-chip.hist-chip:last-child { border-radius: 0 0 8px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
     .team-results-col.tight .score-chip.hist-chip:only-child,
     .team-results-col.tight .chest-chip.hist-chip:only-child { border-radius: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .team-metric-lbl { font-size: 10px; font-weight: 800; color: var(--muted); min-width: 24px; text-align: right; }
+    .team-metric-lbl { font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap; text-align: right; }
 
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; }
   </style>
@@ -463,7 +463,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.21';
+    const APP_VERSION = 'v3.22';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -1248,7 +1248,7 @@
       const lbLabel = pTeam ? `Лидерборд в ${pTeam}` : 'Лидерборд';
       const avgKmCls = (normKm !== null && avgChest !== null) ? (avgChest >= normKm ? 'norm-good' : 'norm-low') : '';
 
-      const garageVal = player.garage ?? player.garage_power ?? player.gp ?? player.garage_score ?? null;
+      const garageVal = player.garage_start ?? player.garage ?? player.garage_power ?? player.gp ?? player.garage_score ?? null;
       const garageText = garageVal !== null && garageVal !== '' ? String(garageVal) : '—';
       return `
         <div class="profile-sticky">
@@ -2086,7 +2086,7 @@
         const tCs = csResults.filter(r => r.team === team && toNum(r.our_score) !== null).sort((a, b) => (toNum(a.cs_number) ?? 0) - (toNum(b.cs_number) ?? 0));
         const tCh = chests.filter(c => c.team === team && toNum(c.chest_value ?? c.value) !== null).sort((a, b) => (toNum(a.chest_number ?? a.tour ?? a.number) ?? 0) - (toNum(b.chest_number ?? b.tour ?? b.number) ?? 0));
         const teamPlayers = allPlayers.filter(p => normNick(p.current_team || p.team) === normNick(team));
-        const avgGarage = avg(teamPlayers.map(p => p.garage ?? p.garage_power ?? p.gp ?? p.garage_score));
+        const avgGarage = avg(teamPlayers.map(p => p.garage_start ?? p.garage ?? p.garage_power ?? p.gp ?? p.garage_score));
         const activeTeamPlayers = teamPlayers.filter(p => !isPlayerInactive(p.nickname || p.name, p));
         const avgPlayerCs = avg(activeTeamPlayers.map(p => toNum(p.avg_cs) ?? avg(extractPlayerSeries(p, ['combined_cs', 'cs_results', 'cs_history', 'cs']).map(x => x.value))));
         return { team, avgCs: avg(tCs.map(r => r.our_score)), avgCh: avg(tCh.map(c => c.chest_value ?? c.value)), avgGarage, avgPlayerCs, tCs, tCh };
@@ -2147,12 +2147,13 @@
                     ${ts?.description ? `<span class="team-inline-desc">${esc(ts.description)}</span>` : ''}
                   </div>
                   ${ts?.division ? `<div class="team-card-div-small">див. ${esc(ts.division)}</div>` : ''}
+                  ${t.avgGarage !== null ? `<div class="team-card-div-small">ср. гараж ${Math.round(t.avgGarage)}</div>` : ''}
+                  ${ts?.norm_cs !== undefined && ts?.norm_cs !== null && ts?.norm_cs !== '' ? `<div class="team-card-div-small">норма в кс ${esc(ts.norm_cs)}</div>` : ''}
                 </div>
                 <div class="team-avgs">
-                  ${t.avgCs !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">КС</span><div class="team-avg clickable" data-open-team-cs="${esc(t.team)}">${Math.round(t.avgCs)}</div></div>` : ''}
-                  ${t.avgCh !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">КМ</span><div class="team-avg chest clickable" data-open-team-km="${esc(t.team)}">${Math.round(t.avgCh)}</div></div>` : ''}
-                  ${t.avgGarage !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">Гар</span><div class="team-avg">${Math.round(t.avgGarage)}</div></div>` : ''}
-                  ${t.avgPlayerCs !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">Ср</span><div class="team-avg">${Math.round(t.avgPlayerCs)}</div></div>` : ''}
+                  ${t.avgCh !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">сундук</span><div class="team-avg chest clickable" data-open-team-km="${esc(t.team)}">${Math.round(t.avgCh)}</div></div>` : ''}
+                  ${t.avgCs !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">очки в кс</span><div class="team-avg clickable" data-open-team-cs="${esc(t.team)}">${Math.round(t.avgCs)}</div></div>` : ''}
+                  ${t.avgPlayerCs !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">сред. кс</span><div class="team-avg">${Math.round(t.avgPlayerCs)}</div></div>` : ''}
                 </div>
               </div>
               <div class="team-section-lbl sticky-sub">КС</div>
