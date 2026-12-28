@@ -445,21 +445,24 @@
     .settings-menu.top-menu { right: 12px; top: 56px; bottom: auto; z-index: 95; }
 
     nav {
-      display: flex !important;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      gap: 4px;
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
-      -webkit-overflow-scrolling: touch;
+      display: grid !important;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      overflow: hidden !important;
+      gap: 2px;
+      padding: 5px 4px calc(5px + env(safe-area-inset-bottom)) !important;
     }
     nav::-webkit-scrollbar { display: none; }
     nav .nav-btn {
-      flex: 0 0 auto;
-      min-width: 68px;
-      padding: 4px 10px;
+      flex: unset;
+      min-width: 0;
+      width: 100%;
+      padding: 4px 2px;
+      font-size: 10px;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+    nav .nav-btn .ico { font-size: 15px; line-height: 1.1; }
 
     .bottom-mode-bar {
       position: fixed; bottom: 58px; left: 0; right: 0; z-index: 35;
@@ -484,34 +487,41 @@
     .dropdown-popover {
       display: none;
       position: fixed;
-      left: 12px;
-      right: 12px;
-      bottom: 66px;
+      left: 8px;
+      right: 8px;
+      bottom: 62px;
       z-index: 92;
-      background: var(--bg-1);
+      background: rgba(11, 22, 51, 0.98);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--accent-2);
       border-radius: 14px;
       padding: 6px;
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
-      flex-direction: column;
-      gap: 4px;
+      gap: 6px;
     }
-    .dropdown-popover.open { display: flex; }
+    .dropdown-popover.open { display: grid; }
+    #cup-popover.open { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #liga-popover.open { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dropdown-option {
       background: var(--bg-2);
       border: 1px solid var(--border);
+      border-bottom: 3px solid transparent;
       color: var(--text);
       border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 13px;
+      padding: 9px 6px;
+      font-size: 11px;
       font-weight: 700;
-      text-align: left;
+      text-align: center;
       cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .dropdown-option.active {
-      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
-      color: #0b1633;
-      border-color: #fef08a;
+      background: rgba(59, 130, 246, 0.24);
+      color: #ffffff;
+      border-color: rgba(147, 197, 253, 0.55);
+      border-bottom: 3px solid #fde047;
     }
 
     .pot-badge {
@@ -566,6 +576,66 @@
     .liga-upcoming-sub { margin-top: 6px; font-size: 12px; color: var(--muted); }
     .liga-upcoming-sub b { color: var(--text); }
 
+
+    .liga-sticky-bar {
+      position: sticky;
+      top: 62px;
+      z-index: 25;
+      background: rgba(8, 17, 41, 0.95);
+      backdrop-filter: blur(10px);
+      padding: 6px 0 8px;
+      margin: -4px 0 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .liga-zone-merged {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      vertical-align: middle !important;
+      padding: 8px 3px !important;
+      width: 28px;
+      min-width: 28px;
+      letter-spacing: 0.4px;
+    }
+    .zone-merged-1-8 { background: rgba(16, 185, 129, 0.28) !important; color: #a7f3d0 !important; }
+    .zone-merged-9-24 { background: rgba(59, 130, 246, 0.26) !important; color: #bfdbfe !important; }
+    .zone-merged-25-36 { background: rgba(239, 68, 68, 0.26) !important; color: #fecaca !important; }
+    .liga-tour-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .liga-tour-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    .liga-match-10 {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) auto minmax(0, 1fr) 18px;
+      gap: 4px;
+      align-items: center;
+      padding: 7px 6px;
+      border-radius: 10px;
+      background: rgba(6, 13, 31, 0.78);
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .liga-side-pts { font-weight: 800; text-align: center; font-size: 12px; }
+    .liga-pts-win { color: #86efac; }
+    .liga-pts-loss { color: #f9a8d4; }
+    .liga-pts-draw { color: #ffffff; }
+    .liga-score-white { color: #ffffff !important; font-weight: 800; }
+    .liga-opp-win { color: #86efac !important; font-weight: 700; }
+    .liga-opp-loss { color: #f9a8d4 !important; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -2562,7 +2632,7 @@
       const activeBtn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
       if (activeBtn) {
         activeBtn.classList.add('active');
-        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        // keep bottom nav locked in single non-scrolling row
       }
       document.getElementById('lb-mode-switch').classList.toggle('visible', tab === 'leaderboards');
       syncBottomModeBar(tab);
@@ -2836,12 +2906,24 @@
       const pot = getPotNumber(qual, draw, cal?.seed ?? draw?.seed_rank);
 
       let upcomingOpp = '';
-      if (cal && Array.isArray(cal.tours)) {
+      const pendingPlayoff = playoffMatches.find(m => m.status === 'pending');
+      if (pendingPlayoff && pendingPlayoff.oppNick) {
+        upcomingOpp = `${pendingPlayoff.round}: ${pendingPlayoff.oppNick}`;
+      } else if (cal && Array.isArray(cal.tours)) {
         const playedTours = new Set(tourMatches.filter(m => m.status !== 'pending').map(m => m.tour));
-        const nextT = cal.tours.find(t => !playedTours.has(Number(t.tour)));
-        if (nextT && nextT.opponent_nickname) {
-          upcomingOpp = `Тур ${nextT.tour}: ${nextT.opponent_nickname}`;
+        const nextT = cal.tours.find(t => {
+          const tNum = Number(t.tour);
+          const opp = t.opponent_nickname || t.opponent || t.opp || '';
+          return opp && !playedTours.has(tNum);
+        });
+        if (nextT) {
+          const opp = nextT.opponent_nickname || nextT.opponent || nextT.opp;
+          upcomingOpp = `Тур ${nextT.tour}: ${opp}`;
         }
+      }
+      if (!upcomingOpp) {
+        const nextTourMatch = tourMatches.find(m => m.status === 'pending' && m.oppNick);
+        if (nextTourMatch) upcomingOpp = `Тур ${nextTourMatch.tour}: ${nextTourMatch.oppNick}`;
       }
 
       return { inLeague, leagueCode, standing, qual, draw, cal, pot, upcomingOpp, tourMatches, playoffMatches };
@@ -2875,28 +2957,29 @@
         const placePart = info.standing ? `${info.standing.place} место` : '';
         const winsPart = info.standing ? `${info.standing.wins} побед` : '';
         headerRight = [placePart, winsPart].filter(Boolean).join(' · ') || `Тур ${lastTour.tour}`;
-        if (info.upcomingOpp) {
-          upcomingHtml = `<div class="liga-upcoming-sub">Предстоящий соперник: <b>${esc(info.upcomingOpp)}</b></div>`;
-        }
       } else {
         headerRight = info.pot ? `Корзина ${info.pot}` : 'Квалификация';
+      }
+      if (info.upcomingOpp) {
+        upcomingHtml = `<div class="liga-upcoming-sub">Предстоящий соперник: <b>${esc(info.upcomingOpp)}</b></div>`;
       }
 
       const rowsHtml = [];
       if (info.pot) {
-        rowsHtml.push(`<tr><td>—</td><td>Квалификация</td><td>Корзина ${esc(info.pot)}</td><td class="num">—</td></tr>`);
+        rowsHtml.push(`<tr><td>—</td><td>Корзина ${esc(info.pot)}</td><td class="num liga-score-white">—</td></tr>`);
       }
       info.tourMatches.forEach(m => {
-        const stCls = m.status === 'win' ? 'liga-status-win' : (m.status === 'loss' ? 'liga-status-loss' : 'liga-status-pending');
+        const oppCls = m.status === 'win' ? 'liga-opp-win' : (m.status === 'loss' ? 'liga-opp-loss' : 'liga-status-pending');
         const scoreStr = (m.myCs !== null && m.oppCs !== null)
-          ? `${esc(m.myPts ?? 0)}:${esc(m.oppPts ?? 0)} (${intStr(m.myCs)}:${intStr(m.oppCs)})`
-          : '—';
-        rowsHtml.push(`<tr><td>${esc(m.tour)}</td><td>Тур ${esc(m.tour)}</td><td class="${stCls}">${esc(m.oppNick || '—')}</td><td class="num ${stCls}">${scoreStr}</td></tr>`);
+          ? `${intStr(m.myCs)}:${intStr(m.oppCs)}`
+          : 'vs';
+        rowsHtml.push(`<tr><td>${esc(m.tour)}</td><td class="${oppCls}">${esc(m.oppNick || '—')}</td><td class="num liga-score-white">${scoreStr}</td></tr>`);
       });
       info.playoffMatches.forEach((m, idx) => {
-        const stCls = m.status === 'win' ? 'liga-status-win' : (m.status === 'loss' ? 'liga-status-loss' : 'liga-status-pending');
-        const scoreStr = (m.myScore !== null && m.oppScore !== null) ? `${intStr(m.myScore)}:${intStr(m.oppScore)}` : '—';
-        rowsHtml.push(`<tr><td>${idx + 1}</td><td>${esc(m.round)}</td><td class="${stCls}">${esc(m.oppNick || '—')}</td><td class="num ${stCls}">${scoreStr}</td></tr>`);
+        const oppCls = m.status === 'win' ? 'liga-opp-win' : (m.status === 'loss' ? 'liga-opp-loss' : 'liga-status-pending');
+        const hasScore = m.myScore !== null && m.oppScore !== null && !(m.status === 'pending' && Number(m.myScore) === 0 && Number(m.oppScore) === 0);
+        const scoreStr = hasScore ? `${intStr(m.myScore)}:${intStr(m.oppScore)}` : 'vs';
+        rowsHtml.push(`<tr><td>P${idx + 1}</td><td class="${oppCls}">${esc(m.oppNick || '—')}</td><td class="num liga-score-white">${scoreStr}</td></tr>`);
       });
 
       return `
@@ -2908,8 +2991,8 @@
           ${upcomingHtml}
           <div class="collapse-body">
             <div class="table-wrap" style="margin-top:8px;"><table>
-              <thead><tr><th>#</th><th>Раунд</th><th>Соперник</th><th class="num">Счёт</th></tr></thead>
-              <tbody>${rowsHtml.length ? rowsHtml.join('') : '<tr><td colspan="4" class="center">Нет игр</td></tr>'}</tbody>
+              <thead><tr><th>#</th><th>Соперник</th><th class="num">Счёт</th></tr></thead>
+              <tbody>${rowsHtml.length ? rowsHtml.join('') : '<tr><td colspan="3" class="center">Нет игр</td></tr>'}</tbody>
             </table></div>
           </div>
         </div>`;
@@ -2942,17 +3025,19 @@
           <div class="card">
             <div class="card-title" style="margin-bottom:8px;">Квалификация · после жеребьёвки</div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Посев</th><th>Корзина</th><th>Игрок</th></tr></thead>
+              <thead><tr><th>Место</th><th>Игрок</th><th>Корзина</th><th>Номер посева</th></tr></thead>
               <tbody>
                 ${rows.map((r, i) => {
                   const seed = r.seed_rank ?? r.qual_rank ?? (i + 1);
+                  const place = r.place ?? r.qual_rank ?? (i + 1);
                   const qRow = qualMap.get(normNick(r.nickname)) || r;
                   const pot = getPotNumber(qRow, r, seed);
                   const potCls = pot ? `pot-${pot}` : '';
                   return `<tr>
-                    <td>${esc(seed)}</td>
-                    <td>${pot ? `<span class="pot-badge ${potCls}">Корзина ${pot}</span>` : '—'}</td>
+                    <td>${esc(place)}</td>
                     <td><span class="nick-link" data-nick="${esc(r.nickname)}">${esc(r.nickname)}</span></td>
+                    <td>${pot ? `<span class="pot-badge ${potCls}">Корзина ${pot}</span>` : '—'}</td>
+                    <td>${esc(seed)}</td>
                   </tr>`;
                 }).join('')}
               </tbody>
@@ -2965,23 +3050,34 @@
         const curTour = tourMap.get(ligaTour);
         const matches = (curTour && Array.isArray(curTour.matches)) ? curTour.matches : [];
         bodyHtml = `
-          <div class="chips" style="margin-bottom:10px;">
-            ${tourNums.map(n => `<button class="chip ${n === ligaTour ? 'active' : ''}" data-liga-tour="${n}">Т${n}</button>`).join('')}
+          <div class="liga-tour-bar">
+            <span class="liga-tour-label">Тур</span>
+            ${tourNums.map(n => `<button class="chip ${n === ligaTour ? 'active' : ''}" data-liga-tour="${n}">${n}</button>`).join('')}
           </div>
           <div class="card">
             <div class="card-title" style="margin-bottom:8px;">${esc((curTour && curTour.title) || `Тур ${ligaTour}`)}</div>
-            ${matches.length ? matches.map((m, idx) => {
+            ${matches.length ? matches.map((m) => {
               const cs1 = toNum(m.cs1) ?? 0;
               const cs2 = toNum(m.cs2) ?? 0;
-              const p1Win = cs1 > cs2;
-              const p2Win = cs2 > cs1;
+              const p1 = toNum(m.points1);
+              const p2 = toNum(m.points2);
+              let r1 = 0, r2 = 0;
+              if (p1 !== null && p2 !== null && p1 !== p2) {
+                r1 = p1 > p2 ? 1 : 0;
+                r2 = p2 > p1 ? 1 : 0;
+              } else if (cs1 !== cs2) {
+                r1 = cs1 > cs2 ? 1 : 0;
+                r2 = cs2 > cs1 ? 1 : 0;
+              }
+              const p1Win = r1 > r2;
+              const p2Win = r2 > r1;
               return `
-                <div class="liga-cup-row">
-                  <div class="liga-cup-seed">${idx + 1}</div>
+                <div class="liga-match-10">
+                  <div class="liga-side-pts ${p1Win ? 'liga-pts-win' : (p2Win ? 'liga-pts-loss' : 'liga-pts-draw')}">${r1}</div>
                   <div class="liga-cup-left ${p1Win ? 'liga-cup-win' : ''}"><span class="nick-link" data-nick="${esc(m.player1)}">${esc(m.player1)}</span></div>
-                  <div class="score-pill">${intStr(cs1)}:${intStr(cs2)}</div>
+                  <div class="score-pill liga-score-white">${intStr(cs1)}:${intStr(cs2)}</div>
                   <div class="liga-cup-right ${p2Win ? 'liga-cup-win' : ''}"><span class="nick-link" data-nick="${esc(m.player2)}">${esc(m.player2)}</span></div>
-                  <div class="liga-cup-seed">${esc(m.points1 ?? 0)}</div>
+                  <div class="liga-side-pts ${p2Win ? 'liga-pts-win' : (p1Win ? 'liga-pts-loss' : 'liga-pts-draw')}">${r2}</div>
                 </div>`;
             }).join('') : '<div class="brand-sub">Нет матчей за выбранный тур</div>'}
           </div>`;
@@ -2998,42 +3094,61 @@
           ${filteredStages.length ? filteredStages.map(stage => `
             <div class="card" style="margin-bottom:10px;">
               <div class="card-title" style="margin-bottom:8px;">${esc(stage.shortRound)}</div>
-              ${(stage.matches || []).map((m, idx) => {
-                const s1 = toNum(m.score1) ?? 0;
-                const s2 = toNum(m.score2) ?? 0;
-                const p1Win = s1 > s2;
-                const p2Win = s2 > s1;
+              ${(stage.matches || []).map((m) => {
+                const s1 = toNum(m.score1);
+                const s2 = toNum(m.score2);
+                const played = s1 !== null && s2 !== null && !(s1 === 0 && s2 === 0 && !m.played && !m.finished);
+                const p1Win = played && s1 > s2;
+                const p2Win = played && s2 > s1;
+                const r1 = played ? (p1Win ? 1 : 0) : '';
+                const r2 = played ? (p2Win ? 1 : 0) : '';
+                const centerTxt = played ? `${intStr(s1)}:${intStr(s2)}` : 'vs';
                 return `
-                  <div class="liga-cup-row">
-                    <div class="liga-cup-seed">${esc(m.seed1 ?? (idx + 1))}</div>
+                  <div class="liga-match-10">
+                    <div class="liga-side-pts ${p1Win ? 'liga-pts-win' : (p2Win ? 'liga-pts-loss' : 'liga-pts-draw')}">${r1}</div>
                     <div class="liga-cup-left ${p1Win ? 'liga-cup-win' : ''}"><span class="nick-link" data-nick="${esc(m.player1)}">${esc(m.player1)}</span></div>
-                    <div class="score-pill">${intStr(s1)}:${intStr(s2)}</div>
+                    <div class="score-pill liga-score-white">${centerTxt}</div>
                     <div class="liga-cup-right ${p2Win ? 'liga-cup-win' : ''}"><span class="nick-link" data-nick="${esc(m.player2)}">${esc(m.player2)}</span></div>
-                    <div class="liga-cup-seed">${esc(m.seed2 ?? '')}</div>
+                    <div class="liga-side-pts ${p2Win ? 'liga-pts-win' : (p1Win ? 'liga-pts-loss' : 'liga-pts-draw')}">${r2}</div>
                   </div>`;
               }).join('')}
             </div>`).join('') : `<div class="card empty">Матчи плей-офф для выбранного раунда отсутствуют</div>`}`;
       } else {
+        const zoneGroup = (place) => {
+          if (place >= 1 && place <= 8) return { key: '1-8', cls: 'zone-merged-1-8', label: 'выход в 1/8' };
+          if (place >= 9 && place <= 24) return { key: '9-24', cls: 'zone-merged-9-24', label: 'выход в 1/16' };
+          return { key: '25-36', cls: 'zone-merged-25-36', label: 'выбывает из турнира' };
+        };
+        const enriched = standings.map((r, i) => {
+          const place = Number(r.place || (i + 1));
+          return { r, place, zone: zoneGroup(place) };
+        });
+        const spans = new Map();
+        enriched.forEach((item, idx) => {
+          const prev = idx > 0 ? enriched[idx - 1] : null;
+          if (!prev || prev.zone.key !== item.zone.key) {
+            let cnt = 1;
+            while (idx + cnt < enriched.length && enriched[idx + cnt].zone.key === item.zone.key) cnt++;
+            spans.set(idx, cnt);
+          }
+        });
         bodyHtml = standings.length ? `
           <div class="card">
             <div class="card-title" style="margin-bottom:8px;">Таблица группового турнира</div>
             <div class="table-wrap"><table>
-              <thead><tr><th>#</th><th>Игрок</th><th>В</th><th>Сумма CS</th><th class="center">Зона</th></tr></thead>
+              <thead><tr><th class="center">Зона</th><th>#</th><th>Игрок</th><th>В</th><th>Сумма CS</th></tr></thead>
               <tbody>
-                ${standings.map((r, i) => {
-                  const place = Number(r.place || (i + 1));
-                  let zoneCls = '';
-                  let zoneTxt = '';
-                  if (place >= 1 && place <= 8) { zoneCls = 'zone-1-8'; zoneTxt = 'выход в 1/8'; }
-                  else if (place >= 9 && place <= 24) { zoneCls = 'zone-9-24'; zoneTxt = 'выход в 1/16'; }
-                  else if (place >= 25) { zoneCls = 'zone-25-36'; zoneTxt = 'выбывает из турнира'; }
+                ${enriched.map((item, idx) => {
+                  const zoneCell = spans.has(idx)
+                    ? `<td rowspan="${spans.get(idx)}" class="liga-zone-merged ${item.zone.cls}">${esc(item.zone.label)}</td>`
+                    : '';
                   return `
-                    <tr class="${zoneCls}">
-                      <td>${esc(place)}</td>
-                      <td><span class="nick-link" data-nick="${esc(r.nickname)}">${esc(r.nickname)}</span></td>
-                      <td>${esc(r.wins)}</td>
-                      <td>${esc(Number(r.cs_sum || 0).toLocaleString('ru-RU'))}</td>
-                      <td class="zone-cell">${esc(zoneTxt)}</td>
+                    <tr>
+                      ${zoneCell}
+                      <td>${esc(item.place)}</td>
+                      <td><span class="nick-link" data-nick="${esc(item.r.nickname)}">${esc(item.r.nickname)}</span></td>
+                      <td>${esc(item.r.wins)}</td>
+                      <td>${esc(Number(item.r.cs_sum || 0).toLocaleString('ru-RU'))}</td>
                     </tr>`;
                 }).join('')}
               </tbody>
@@ -3042,11 +3157,13 @@
       }
 
       el.innerHTML = `
-        <div class="chips" style="margin-bottom:10px;">
-          <button class="chip ${ligaView === 'qual' ? 'active' : ''}" data-liga-view="qual">Квалификация</button>
-          <button class="chip ${ligaView === 'tours' ? 'active' : ''}" data-liga-view="tours">Групповой этап</button>
-          <button class="chip ${ligaView === 'playoff' ? 'active' : ''}" data-liga-view="playoff">Плей-офф</button>
-          <button class="chip ${ligaView === 'standings' ? 'active' : ''}" data-liga-view="standings">Таблица</button>
+        <div class="liga-sticky-bar">
+          <div class="chips">
+            <button class="chip ${ligaView === 'qual' ? 'active' : ''}" data-liga-view="qual">Квалификация</button>
+            <button class="chip ${ligaView === 'tours' ? 'active' : ''}" data-liga-view="tours">Группы</button>
+            <button class="chip ${ligaView === 'playoff' ? 'active' : ''}" data-liga-view="playoff">Плей-офф</button>
+            <button class="chip ${ligaView === 'standings' ? 'active' : ''}" data-liga-view="standings">Таблица</button>
+          </div>
         </div>
         ${bodyHtml}
       `;
