@@ -545,12 +545,12 @@
       width: 24px;
       min-width: 24px;
     }
-    .zone-1-8 td { background: rgba(16, 185, 129, 0.16) !important; }
-    .zone-1-8 .zone-cell { background: rgba(16, 185, 129, 0.34) !important; color: #a7f3d0; }
-    .zone-9-24 td { background: rgba(59, 130, 246, 0.14) !important; }
-    .zone-9-24 .zone-cell { background: rgba(59, 130, 246, 0.32) !important; color: #bfdbfe; }
-    .zone-25-36 td { background: rgba(239, 68, 68, 0.15) !important; }
-    .zone-25-36 .zone-cell { background: rgba(239, 68, 68, 0.32) !important; color: #fecaca; }
+    .zone-1-8 td { background: rgba(134, 239, 172, 0.16) !important; }
+    .zone-1-8 .zone-cell { background: rgba(134, 239, 172, 0.34) !important; color: #dcfce7; }
+    .zone-9-24 td { background: rgba(253, 224, 71, 0.14) !important; }
+    .zone-9-24 .zone-cell { background: rgba(253, 224, 71, 0.32) !important; color: #fef9c3; }
+    .zone-25-36 td { background: rgba(244, 114, 182, 0.16) !important; }
+    .zone-25-36 .zone-cell { background: rgba(244, 114, 182, 0.34) !important; color: #fce7f3; }
 
     .liga-cup-row {
       display: grid;
@@ -579,30 +579,52 @@
 
     .liga-sticky-bar {
       position: sticky;
-      top: 62px;
-      z-index: 25;
-      background: rgba(8, 17, 41, 0.95);
-      backdrop-filter: blur(10px);
+      top: 0;
+      z-index: 30;
+      background: transparent;
+      backdrop-filter: none;
       padding: 6px 0 8px;
-      margin: -4px 0 10px;
-      border-bottom: 1px solid var(--border);
+      margin: 0 0 10px;
+      border-bottom: none;
+      box-shadow: none;
+    }
+    #cup-rounds-chips {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: transparent;
+      padding: 6px 0 8px;
+      margin: 0 0 10px;
     }
     .liga-zone-merged {
       writing-mode: vertical-rl;
       transform: rotate(180deg);
       white-space: nowrap;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
       text-align: center;
       vertical-align: middle !important;
-      padding: 8px 3px !important;
-      width: 28px;
-      min-width: 28px;
-      letter-spacing: 0.4px;
+      padding: 6px 2px !important;
+      width: 18px;
+      min-width: 18px;
+      max-width: 18px;
+      letter-spacing: 0.2px;
     }
-    .zone-merged-1-8 { background: rgba(16, 185, 129, 0.28) !important; color: #a7f3d0 !important; }
-    .zone-merged-9-24 { background: rgba(59, 130, 246, 0.26) !important; color: #bfdbfe !important; }
-    .zone-merged-25-36 { background: rgba(239, 68, 68, 0.26) !important; color: #fecaca !important; }
+    .zone-merged-1-8 { background: rgba(134, 239, 172, 0.28) !important; color: #dcfce7 !important; }
+    .zone-merged-9-24 { background: rgba(253, 224, 71, 0.26) !important; color: #fef9c3 !important; }
+    .zone-merged-25-36 { background: rgba(244, 114, 182, 0.28) !important; color: #fce7f3 !important; }
+    .liga-score-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
     .liga-tour-bar {
       display: flex;
       align-items: center;
@@ -2673,8 +2695,12 @@
     document.querySelectorAll('[data-cup-pick]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        cupMode = btn.dataset.cupPick;
-        selectedCupRound = null;
+        const nextMode = btn.dataset.cupPick || 'main';
+        if (cupMode !== nextMode) {
+          cupMode = nextMode;
+          selectedCupRound = null;
+        }
+        document.querySelectorAll('[data-cup-pick]').forEach(b => b.classList.toggle('active', b.dataset.cupPick === cupMode));
         closePopovers();
         syncBottomModeBar('cup');
         renderCup();
@@ -2684,7 +2710,9 @@
     document.querySelectorAll('[data-liga-pick]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        ligaLeague = btn.dataset.ligaPick;
+        const nextLeague = btn.dataset.ligaPick || 'L1';
+        ligaLeague = nextLeague;
+        document.querySelectorAll('[data-liga-pick]').forEach(b => b.classList.toggle('active', b.dataset.ligaPick === ligaLeague));
         closePopovers();
         syncBottomModeBar('liga');
         renderLiga();
@@ -2965,21 +2993,23 @@
       }
 
       const rowsHtml = [];
-      if (info.pot) {
-        rowsHtml.push(`<tr><td>—</td><td>Корзина ${esc(info.pot)}</td><td class="num liga-score-white">—</td></tr>`);
+      const qualPlace = (info.qual && (info.qual.qual_rank || info.qual.place)) || (info.standing && info.standing.qual_rank) || '—';
+      if (info.pot || info.qual) {
+        rowsHtml.push(`<tr><td>Квал.</td><td>Место ${esc(qualPlace)}</td><td class="num"><span class="score-pill liga-score-pill liga-score-white">—</span></td></tr>`);
       }
       info.tourMatches.forEach(m => {
         const oppCls = m.status === 'win' ? 'liga-opp-win' : (m.status === 'loss' ? 'liga-opp-loss' : 'liga-status-pending');
         const scoreStr = (m.myCs !== null && m.oppCs !== null)
-          ? `${intStr(m.myCs)}:${intStr(m.oppCs)}`
+          ? `${intStr(m.myCs)} : ${intStr(m.oppCs)}`
           : 'vs';
-        rowsHtml.push(`<tr><td>${esc(m.tour)}</td><td class="${oppCls}">${esc(m.oppNick || '—')}</td><td class="num liga-score-white">${scoreStr}</td></tr>`);
+        rowsHtml.push(`<tr><td>Тур ${esc(m.tour)}</td><td class="${oppCls}">${esc(m.oppNick || '—')}</td><td class="num"><span class="score-pill liga-score-pill liga-score-white">${scoreStr}</span></td></tr>`);
       });
       info.playoffMatches.forEach((m, idx) => {
         const oppCls = m.status === 'win' ? 'liga-opp-win' : (m.status === 'loss' ? 'liga-opp-loss' : 'liga-status-pending');
         const hasScore = m.myScore !== null && m.oppScore !== null && !(m.status === 'pending' && Number(m.myScore) === 0 && Number(m.oppScore) === 0);
-        const scoreStr = hasScore ? `${intStr(m.myScore)}:${intStr(m.oppScore)}` : 'vs';
-        rowsHtml.push(`<tr><td>P${idx + 1}</td><td class="${oppCls}">${esc(m.oppNick || '—')}</td><td class="num liga-score-white">${scoreStr}</td></tr>`);
+        const scoreStr = hasScore ? `${intStr(m.myScore)} : ${intStr(m.oppScore)}` : 'vs';
+        const roundLbl = shortPlayoffRound(m.round) || m.round || `1/${Math.pow(2, Math.max(1, 5 - idx))}`;
+        rowsHtml.push(`<tr><td>${esc(roundLbl)}</td><td class="${oppCls}">${esc(m.oppNick || '—')}</td><td class="num"><span class="score-pill liga-score-pill liga-score-white">${scoreStr}</span></td></tr>`);
       });
 
       return `
@@ -3051,7 +3081,6 @@
         const matches = (curTour && Array.isArray(curTour.matches)) ? curTour.matches : [];
         bodyHtml = `
           <div class="liga-tour-bar">
-            <span class="liga-tour-label">Тур</span>
             ${tourNums.map(n => `<button class="chip ${n === ligaTour ? 'active' : ''}" data-liga-tour="${n}">${n}</button>`).join('')}
           </div>
           <div class="card">
@@ -3136,7 +3165,7 @@
           <div class="card">
             <div class="card-title" style="margin-bottom:8px;">Таблица группового турнира</div>
             <div class="table-wrap"><table>
-              <thead><tr><th class="center">Зона</th><th>#</th><th>Игрок</th><th>В</th><th>Сумма CS</th></tr></thead>
+              <thead><tr><th class="center" style="width:18px;padding:4px 2px;"></th><th>#</th><th>Игрок</th><th>В</th><th>КС сумма</th></tr></thead>
               <tbody>
                 ${enriched.map((item, idx) => {
                   const zoneCell = spans.has(idx)
@@ -3159,10 +3188,10 @@
       el.innerHTML = `
         <div class="liga-sticky-bar">
           <div class="chips">
-            <button class="chip ${ligaView === 'qual' ? 'active' : ''}" data-liga-view="qual">Квалификация</button>
-            <button class="chip ${ligaView === 'tours' ? 'active' : ''}" data-liga-view="tours">Группы</button>
-            <button class="chip ${ligaView === 'playoff' ? 'active' : ''}" data-liga-view="playoff">Плей-офф</button>
+            <button class="chip ${ligaView === 'qual' ? 'active' : ''}" data-liga-view="qual">Квалиф.</button>
+            <button class="chip ${ligaView === 'tours' ? 'active' : ''}" data-liga-view="tours">Тур</button>
             <button class="chip ${ligaView === 'standings' ? 'active' : ''}" data-liga-view="standings">Таблица</button>
+            <button class="chip ${ligaView === 'playoff' ? 'active' : ''}" data-liga-view="playoff">Плей-офф</button>
           </div>
         </div>
         ${bodyHtml}
