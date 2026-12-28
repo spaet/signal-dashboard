@@ -435,14 +435,14 @@
     .liga-loss { color:#f87171; font-weight:700; }
 
   
-    .header-right { display: inline-flex; align-items: center; gap: 6px; }
+    .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
     .settings-icon-btn {
       background: var(--bg-2); border: 1px solid var(--border); color: var(--text);
       width: 30px; height: 30px; border-radius: 999px; font-size: 14px;
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .settings-icon-btn:hover { border-color: var(--accent-2); background: var(--bg-3); }
-    .settings-menu.top-menu { right: 12px; top: 56px; bottom: auto; z-index: 95; }
+    .settings-menu.top-menu { right: 12px; top: var(--header-h, 78px); bottom: auto; z-index: 95; }
 
     nav {
       display: grid !important;
@@ -579,8 +579,8 @@
 
     .liga-sticky-bar {
       position: sticky;
-      top: 0;
-      z-index: 30;
+      top: var(--header-h, 78px);
+      z-index: 25;
       background: transparent;
       backdrop-filter: none;
       padding: 6px 0 8px;
@@ -590,8 +590,8 @@
     }
     #cup-rounds-chips {
       position: sticky;
-      top: 0;
-      z-index: 30;
+      top: var(--header-h, 78px);
+      z-index: 25;
       background: transparent;
       padding: 6px 0 8px;
       margin: 0 0 10px;
@@ -731,7 +731,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.26';
+    const APP_VERSION = 'v3.27';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -1949,6 +1949,7 @@
     }
 
     function renderCup() {
+      syncHeaderHeight();
       const el = document.getElementById('tab-cup');
       if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
       const tKey = cupMode === 'reserve' ? 'double_cup' : 'cup';
@@ -2831,6 +2832,21 @@
       };
     }
 
+    function inferPlayoffLeague(stage) {
+      const r = String((stage && stage.round) || '').toLowerCase();
+      if (r.includes('мастеров')) return 'L2';
+      if (r.includes('претендентов')) return 'L3';
+      if (r.includes('чемпионов')) return 'L1';
+      return (stage && stage.league) || 'L1';
+    }
+
+    function syncHeaderHeight() {
+      const h = document.querySelector('header');
+      if (h) document.documentElement.style.setProperty('--header-h', `${h.offsetHeight}px`);
+    }
+    window.addEventListener('resize', syncHeaderHeight);
+    window.addEventListener('DOMContentLoaded', syncHeaderHeight);
+
     function shortPlayoffRound(roundName) {
       const s = String(roundName || '').trim();
       const m = s.match(/(1\/16|1\/8|1\/4|1\/2|финал)/i);
@@ -3029,6 +3045,7 @@
     }
 
     function renderLiga() {
+      syncHeaderHeight();
       const el = document.getElementById('tab-liga');
       if (!el) return;
       if (!DB) { el.innerHTML = `<div class="card empty">Нет данных</div>`; return; }
@@ -3039,7 +3056,7 @@
 
       const standings = ld.standings.filter(r => r.league === ligaLeague).sort((a, b) => Number(a.place) - Number(b.place));
       const tours = ld.tourResults.filter(r => r.league === ligaLeague).sort((a, b) => Number(a.tour) - Number(b.tour));
-      const playoff = ld.playoff.filter(r => r.league === ligaLeague);
+      const playoff = ld.playoff.filter(r => inferPlayoffLeague(r) === ligaLeague);
       const qual = ld.qualification.filter(r => r.league === ligaLeague).sort((a, b) => Number(a.qual_rank) - Number(b.qual_rank));
       const draw = ld.draw.filter(r => r.league === ligaLeague).sort((a, b) => Number(a.seed_rank) - Number(b.seed_rank));
 
