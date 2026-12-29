@@ -73,7 +73,7 @@
     .error-actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
     .btn-sm { background: var(--bg-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
 
-    main { padding: 12px; max-width: 960px; margin: 0 auto; }
+    main { padding: 4px 12px 12px; max-width: 960px; margin: 0 auto; }
     .section { display: none; }
     .section.active { display: block; }
 
@@ -588,8 +588,8 @@
       z-index: 25;
       background: transparent;
       backdrop-filter: none;
-      padding: 4px 0 4px;
-      margin: 0 0 4px;
+      padding: 2px 0 2px;
+      margin: 0 0 2px;
       border-bottom: none;
       box-shadow: none;
     }
@@ -598,7 +598,7 @@
       top: var(--header-h, 78px);
       z-index: 25;
       background: transparent;
-      padding: 4px 0 4px;
+      padding: 2px 0 2px;
       margin: 0 0 4px;
     }
     .liga-zone-merged {
@@ -693,10 +693,21 @@
     .liga-score-white { color: #ffffff !important; font-weight: 800; }
     .liga-opp-win { color: #86efac !important; font-weight: 700; }
     .liga-opp-loss { color: #f9a8d4 !important; font-weight: 700; }
-    .qual-row-p1 td { background: rgba(134, 239, 172, 0.14); }
-    .qual-row-p2 td { background: rgba(253, 224, 71, 0.12); }
-    .qual-row-p3 td { background: rgba(96, 165, 250, 0.12); }
-    .qual-row-p4 td { background: rgba(244, 114, 182, 0.12); }
+    /* League 1 (Champions) - blue/indigo tones with subtle pot shades */
+    .qual-l1-p1 td { background: rgba(59, 130, 246, 0.26); }
+    .qual-l1-p2 td { background: rgba(59, 130, 246, 0.19); }
+    .qual-l1-p3 td { background: rgba(59, 130, 246, 0.13); }
+    .qual-l1-p4 td { background: rgba(59, 130, 246, 0.08); }
+    /* League 2 (Masters) - emerald/green tones with subtle pot shades */
+    .qual-l2-p1 td { background: rgba(16, 185, 129, 0.26); }
+    .qual-l2-p2 td { background: rgba(16, 185, 129, 0.19); }
+    .qual-l2-p3 td { background: rgba(16, 185, 129, 0.13); }
+    .qual-l2-p4 td { background: rgba(16, 185, 129, 0.08); }
+    /* League 3 (Challengers) - purple/violet tones with subtle pot shades */
+    .qual-l3-p1 td { background: rgba(168, 85, 247, 0.26); }
+    .qual-l3-p2 td { background: rgba(168, 85, 247, 0.19); }
+    .qual-l3-p3 td { background: rgba(168, 85, 247, 0.13); }
+    .qual-l3-p4 td { background: rgba(168, 85, 247, 0.08); }
     .qual-lg-badge { display:inline-block; padding:1px 6px; border-radius:6px; font-weight:800; font-size:11px; }
     .qual-lg-1 { background: rgba(250, 204, 21, 0.22); color: #fde047; }
     .qual-lg-2 { background: rgba(148, 163, 184, 0.25); color: #e2e8f0; }
@@ -1526,7 +1537,7 @@
     function renderCupHistoryCard(title, games, cardCls, titleCls, finishedPlace = null) {
       const latest = games.length ? games[games.length - 1] : null;
       const isEliminated = latest && latest.status === 'loss' && !latest.note;
-      const headerRight = finishedPlace ? finishedPlace.label : (latest ? (isEliminated ? `${latest.round} · выбыл` : latest.round) : '');
+      const headerRight = finishedPlace ? finishedPlace.label : (latest ? (isEliminated ? `${latest.round} · выбыл` : latest.round) : 'Нет игр');
       const latestOppCls = latest ? (latest.status === 'win' ? 'opp-win' : (latest.status === 'loss' ? 'opp-loss' : 'opp-other')) : '';
       const latestRight = latest
         ? (latest.leadText
@@ -2624,6 +2635,30 @@
                   }).join('')}
                 </div>
               ` : ''}
+              ${(() => {
+                const tPlayers = allPlayers
+                  .filter(p => normNick(p.current_team || p.team) === normNick(t.team))
+                  .sort((a, b) => (toNum(b.garage_start ?? b.garage ?? b.garage_power ?? b.gp ?? b.garage_score) ?? 0) - (toNum(a.garage_start ?? a.garage ?? a.garage_power ?? a.gp ?? a.garage_score) ?? 0));
+                if (!tPlayers.length) return '';
+                return `
+                  <div class="collapse-card" style="margin-top:10px;">
+                    <div class="card-head" onclick="this.parentElement.classList.toggle('open')" style="padding:6px 0;">
+                      <div class="team-section-lbl" style="margin:0;">Игроки (${tPlayers.length}) <span class="collapse-chevron">▼</span></div>
+                    </div>
+                    <div class="collapse-body">
+                      <div class="table-wrap" style="margin-top:6px;"><table>
+                        <thead><tr><th>Игрок</th><th class="num">Гараж</th></tr></thead>
+                        <tbody>
+                          ${tPlayers.map(p => {
+                            const pName = p.nickname || p.name || '';
+                            const gVal = p.garage_start ?? p.garage ?? p.garage_power ?? p.gp ?? p.garage_score;
+                            return `<tr><td><span class="nick-link" data-nick="${esc(pName)}">${esc(pName)}</span></td><td class="num">${gVal !== null && gVal !== undefined && gVal !== '' ? esc(gVal) : '—'}</td></tr>`;
+                          }).join('')}
+                        </tbody>
+                      </table></div>
+                    </div>
+                  </div>`;
+              })()}
             </div>`;
           }).join('')}
         </div>`;
@@ -3188,9 +3223,9 @@
                   const prevRank = r.prev_season_rank ?? r.prev_rank ?? dRow.prev_season_rank ?? '—';
                   const r1Rank = r.round1_rank ?? r.r1_rank ?? dRow.round1_rank ?? '—';
                   const isMe = isMyNick(r.nickname);
-                  return `<tr class="qual-row-p${pot} ${isMe ? 'row-highlight' : ''}">
+                  return `<tr class="qual-l${lgShort}-p${pot} ${isMe ? 'row-highlight' : ''}">
                     <td>${esc(qualRank)}</td>
-                    <td>${esc(team)}</td>
+                    <td>${team && team !== '—' ? teamBadge(team) : '—'}</td>
                     <td>${nickSpan(r.nickname)}</td>
                     <td><span class="qual-lg-badge qual-lg-${lgShort}">${lgShort}</span></td>
                     <td>${pot}</td>
@@ -3292,16 +3327,39 @@
             p3 = toNum(tm.score1) >= toNum(tm.score2) ? tm.player1 : tm.player2;
             p4 = toNum(tm.score1) >= toNum(tm.score2) ? tm.player2 : tm.player1;
           }
+          const getLosers = (roundKey) => {
+            const st = playoff.find(x => shortPlayoffRound(x.round) === roundKey);
+            if (!st || !Array.isArray(st.matches)) return [];
+            const res = [];
+            st.matches.forEach(m => {
+              const ms1 = toNum(m.score1), ms2 = toNum(m.score2);
+              if (ms1 !== null && ms2 !== null) {
+                res.push(ms1 >= ms2 ? m.player2 : m.player1);
+              }
+            });
+            return res.filter(Boolean);
+          };
+          const losers14 = getLosers('1/4');
+          const losers18 = getLosers('1/8');
+          const losers116 = getLosers('1/16');
+          const placedSet = new Set([p1, p2, p3, p4, ...losers14, ...losers18, ...losers116].map(normNick));
+          const rest25_36 = standings.map(r => r.nickname).filter(n => n && !placedSet.has(normNick(n)));
+          const extraRows = [];
+          losers14.forEach(n => extraRows.push(`<tr><td class="center"><span class="place-pill">5-8</span></td><td>${nickSpan(n)}</td></tr>`));
+          losers18.forEach(n => extraRows.push(`<tr><td class="center"><span class="place-pill">9-16</span></td><td>${nickSpan(n)}</td></tr>`));
+          losers116.forEach(n => extraRows.push(`<tr><td class="center"><span class="place-pill">17-24</span></td><td>${nickSpan(n)}</td></tr>`));
+          rest25_36.forEach(n => extraRows.push(`<tr><td class="center"><span class="place-pill">25-36</span></td><td>${nickSpan(n)}</td></tr>`));
           bodyHtml = `
             <div class="card">
               <div class="card-title" style="margin-bottom:6px;">Итоги · ${esc(LIGA_TITLES[ligaLeague] || ligaLeague)}</div>
               <div class="table-wrap"><table>
-                <thead><tr><th>Место</th><th>Игрок</th></tr></thead>
+                <thead><tr><th class="center">Место</th><th>Игрок</th></tr></thead>
                 <tbody>
-                  <tr><td><span class="place-pill p1">1</span></td><td>${nickSpan(p1)}</td></tr>
-                  <tr><td><span class="place-pill p2">2</span></td><td>${nickSpan(p2)}</td></tr>
-                  <tr><td><span class="place-pill p3">3</span></td><td>${p3 === '—' ? '—' : nickSpan(p3)}</td></tr>
-                  <tr><td>4</td><td>${p4 === '—' ? '—' : nickSpan(p4)}</td></tr>
+                  <tr><td class="center"><span class="place-pill p1">1</span></td><td>${nickSpan(p1)}</td></tr>
+                  <tr><td class="center"><span class="place-pill p2">2</span></td><td>${nickSpan(p2)}</td></tr>
+                  <tr><td class="center"><span class="place-pill p3">3</span></td><td>${p3 === '—' ? '—' : nickSpan(p3)}</td></tr>
+                  <tr><td class="center"><span class="place-pill">4</span></td><td>${p4 === '—' ? '—' : nickSpan(p4)}</td></tr>
+                  ${extraRows.join('')}
                 </tbody>
               </table></div>
             </div>`;
