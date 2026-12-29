@@ -2,7 +2,7 @@
   "meta": {
     "season": "67",
     "year": 2026,
-    "exported_at": "2026-12-29T22:57:07",
+    "exported_at": "2026-12-29T23:11:09",
     "transfers_detected": 3
   },
   "team_cs_results": [
@@ -56225,8 +56225,8 @@
           "row": 40,
           "seed1": 4,
           "player1": "pasmyrai",
-          "score1": null,
-          "score2": null,
+          "score1": 40579,
+          "score2": 43642,
           "player2": "DE☠️TH",
           "seed2": 3
         }
@@ -56242,8 +56242,8 @@
           "row": 43,
           "seed1": 16,
           "player1": "Toyota",
-          "score1": null,
-          "score2": null,
+          "score1": 40815,
+          "score2": 48706,
           "player2": "Местный",
           "seed2": 2
         }
@@ -56489,8 +56489,8 @@
           "row": 87,
           "seed1": 21,
           "player1": "lmdxz",
-          "score1": null,
-          "score2": null,
+          "score1": 32471,
+          "score2": 31466,
           "player2": "Дедушка",
           "seed2": 11
         }
@@ -56506,8 +56506,8 @@
           "row": 90,
           "seed1": 1,
           "player1": "DNR",
-          "score1": null,
-          "score2": null,
+          "score1": 34836,
+          "score2": 34026,
           "player2": "Sensey",
           "seed2": 23
         }
@@ -56753,8 +56753,8 @@
           "row": 132,
           "seed1": 1,
           "player1": "оГоньщик",
-          "score1": null,
-          "score2": null,
+          "score1": 25045,
+          "score2": 29283,
           "player2": "Makar24YT",
           "seed2": 2
         }
@@ -56770,8 +56770,8 @@
           "row": 135,
           "seed1": 5,
           "player1": "GudFix",
-          "score1": null,
-          "score2": null,
+          "score1": 28399,
+          "score2": 32423,
           "player2": "remember me",
           "seed2": 11
         }
