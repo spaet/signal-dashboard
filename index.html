@@ -637,8 +637,8 @@
     }
     .liga-match-top {
       display: grid;
-      grid-template-columns: 22px minmax(0, 1fr) auto minmax(0, 1fr) 22px;
-      gap: 6px;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 8px;
       align-items: center;
     }
     .liga-match-cs {
@@ -652,9 +652,8 @@
       font-weight: 700;
     }
     .nick-link.my-nick-badge {
-      color: #7dd3fc !important;
-      text-decoration: underline;
-      text-underline-offset: 2px;
+      color: inherit !important;
+      text-decoration: none !important;
     }
     .liga-tour-bar {
       display: flex;
@@ -724,7 +723,16 @@
   </div>
   <div class="nick-menu" id="global-nick-menu"></div>
 
-  <div class="bottom-mode-bar" id="bottom-mode-bar">
+  <div class="lb-mode-switch" id="cup-mode-switch">
+    <button class="lb-mode-btn active" data-cup-mode-btn="main">Кубок</button>
+    <button class="lb-mode-btn" data-cup-mode-btn="reserve">Кубок дубля</button>
+  </div>
+  <div class="lb-mode-switch" id="liga-mode-switch">
+    <button class="lb-mode-btn active" data-liga-mode-btn="L1">Чемпионов</button>
+    <button class="lb-mode-btn" data-liga-mode-btn="L2">Мастеров</button>
+    <button class="lb-mode-btn" data-liga-mode-btn="L3">Претендентов</button>
+  </div>
+  <div class="bottom-mode-bar" id="bottom-mode-bar" style="display:none !important;">
     <div class="bottom-mode-pill" id="bottom-mode-pill"></div>
   </div>
 
@@ -2664,17 +2672,15 @@
     }
 
     function syncBottomModeBar(tab) {
-      const bar = document.getElementById('bottom-mode-bar');
-      const pill = document.getElementById('bottom-mode-pill');
-      if (!bar || !pill) return;
-      if (tab === 'cup') {
-        pill.textContent = cupMode === 'reserve' ? 'Кубок дубля' : 'Кубок';
-        bar.classList.add('visible');
-      } else if (tab === 'liga') {
-        pill.textContent = LIGA_TITLES[ligaLeague] || ligaLeague;
-        bar.classList.add('visible');
-      } else {
-        bar.classList.remove('visible');
+      const cupSw = document.getElementById('cup-mode-switch');
+      const ligaSw = document.getElementById('liga-mode-switch');
+      if (cupSw) {
+        cupSw.classList.toggle('visible', tab === 'cup');
+        cupSw.querySelectorAll('[data-cup-mode-btn]').forEach(b => b.classList.toggle('active', b.dataset.cupModeBtn === cupMode));
+      }
+      if (ligaSw) {
+        ligaSw.classList.toggle('visible', tab === 'liga');
+        ligaSw.querySelectorAll('[data-liga-mode-btn]').forEach(b => b.classList.toggle('active', b.dataset.ligaModeBtn === ligaLeague));
       }
     }
 
@@ -2750,12 +2756,30 @@
         renderLiga();
       };
     });
-    document.querySelectorAll('.lb-mode-btn').forEach(btn => {
+    document.querySelectorAll('[data-cup-mode-btn]').forEach(btn => {
+      btn.onclick = () => {
+        const nextMode = btn.dataset.cupModeBtn || 'main';
+        if (cupMode !== nextMode) {
+          cupMode = nextMode;
+          selectedCupRound = null;
+        }
+        syncBottomModeBar('cup');
+        renderCup();
+      };
+    });
+    document.querySelectorAll('[data-liga-mode-btn]').forEach(btn => {
+      btn.onclick = () => {
+        ligaLeague = btn.dataset.ligaModeBtn || 'L1';
+        syncBottomModeBar('liga');
+        renderLiga();
+      };
+    });
+    document.querySelectorAll('.lb-mode-btn[data-lb-mode]').forEach(btn => {
       btn.onclick = () => {
         lbMode = btn.dataset.lbMode;
         lbSortKey = null;
         lbSortAsc = false;
-        document.querySelectorAll('.lb-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.lbMode === lbMode));
+        document.querySelectorAll('.lb-mode-btn[data-lb-mode]').forEach(b => b.classList.toggle('active', b.dataset.lbMode === lbMode));
         renderLeaderboards();
       };
     });
@@ -2807,7 +2831,7 @@
         closeModal();
         if (t) selectedLbTeam = t;
         lbMode = 'boards';
-        document.querySelectorAll('.lb-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.lbMode === lbMode));
+        document.querySelectorAll('.lb-mode-btn[data-lb-mode]').forEach(b => b.classList.toggle('active', b.dataset.lbMode === lbMode));
         switchTab('leaderboards');
         renderLeaderboards();
         return;
@@ -3046,19 +3070,17 @@
       }
       info.tourMatches.forEach(m => {
         const oppCls = m.status === 'win' ? 'opp-win' : (m.status === 'loss' ? 'opp-loss' : 'opp-other');
-        const scoreCls = m.status === 'win' ? 'lead-win' : (m.status === 'loss' ? 'lead-loss' : 'liga-score-white');
         const scoreStr = (m.myCs !== null && m.oppCs !== null)
           ? `${intStr(m.myCs)} : ${intStr(m.oppCs)}`
           : 'vs';
-        rowsHtml.push(`<tr><td>Тур ${esc(m.tour)}</td><td class="${oppCls}">${esc(m.oppNick || '—')}</td><td class="num"><span class="liga-score-pill ${scoreCls}">${scoreStr}</span></td></tr>`);
+        rowsHtml.push(`<tr><td>Тур ${esc(m.tour)}</td><td class="${oppCls}">${esc(m.oppNick || '—')}</td><td class="num"><span class="liga-score-pill liga-score-white">${scoreStr}</span></td></tr>`);
       });
       info.playoffMatches.forEach((m, idx) => {
         const oppCls = m.status === 'win' ? 'opp-win' : (m.status === 'loss' ? 'opp-loss' : 'opp-other');
         const hasScore = m.myScore !== null && m.oppScore !== null && !(m.status === 'pending' && Number(m.myScore) === 0 && Number(m.oppScore) === 0);
-        const scoreCls = hasScore ? (m.status === 'win' ? 'lead-win' : (m.status === 'loss' ? 'lead-loss' : 'liga-score-white')) : 'liga-score-white';
         const scoreStr = hasScore ? `${intStr(m.myScore)} : ${intStr(m.oppScore)}` : 'vs';
         const roundLbl = shortPlayoffRound(m.round) || m.round || `1/${Math.pow(2, Math.max(1, 5 - idx))}`;
-        rowsHtml.push(`<tr><td>${esc(roundLbl)}</td><td class="${oppCls}">${esc(m.oppNick || '—')}</td><td class="num"><span class="liga-score-pill ${scoreCls}">${scoreStr}</span></td></tr>`);
+        rowsHtml.push(`<tr><td>${esc(roundLbl)}</td><td class="${oppCls}">${esc(m.oppNick || '—')}</td><td class="num"><span class="liga-score-pill liga-score-white">${scoreStr}</span></td></tr>`);
       });
 
       return `
@@ -3195,13 +3217,11 @@
               return `
                 <div class="liga-match-card ${hasMe ? 'my-match' : ''}">
                   <div class="liga-match-top">
-                    <div class="liga-side-pts ${p1Win ? 'liga-pts-win' : (p2Win ? 'liga-pts-loss' : 'liga-pts-draw')}">${r1}</div>
                     <div class="liga-cup-left ${p1Win ? 'liga-cup-win' : ''}">${nickSpan(m.player1)}</div>
-                    <div class="score-pill liga-score-white">${r1} : ${r2}</div>
+                    <div class="score-pill liga-score-white">${r1}:${r2}</div>
                     <div class="liga-cup-right ${p2Win ? 'liga-cup-win' : ''}">${nickSpan(m.player2)}</div>
-                    <div class="liga-side-pts ${p2Win ? 'liga-pts-win' : (p1Win ? 'liga-pts-loss' : 'liga-pts-draw')}">${r2}</div>
                   </div>
-                  <div class="liga-match-cs">КС: <b>${intStr(cs1)}</b> : <b>${intStr(cs2)}</b></div>
+                  <div class="liga-match-cs"><b>${intStr(cs1)}:${intStr(cs2)}</b></div>
                 </div>`;
             }).join('') : '<div class="brand-sub">Нет матчей за выбранный тур</div>'}
           </div>`;
@@ -3231,13 +3251,11 @@
                 return `
                   <div class="liga-match-card ${hasMe ? 'my-match' : ''}">
                     <div class="liga-match-top">
-                      <div class="liga-side-pts ${p1Win ? 'liga-pts-win' : (p2Win ? 'liga-pts-loss' : 'liga-pts-draw')}">${r1}</div>
                       <div class="liga-cup-left ${p1Win ? 'liga-cup-win' : ''}">${nickSpan(m.player1)}</div>
-                      <div class="score-pill liga-score-white">${centerTxt}</div>
+                      <div class="score-pill liga-score-white">${played ? `${r1}:${r2}` : 'vs'}</div>
                       <div class="liga-cup-right ${p2Win ? 'liga-cup-win' : ''}">${nickSpan(m.player2)}</div>
-                      <div class="liga-side-pts ${p2Win ? 'liga-pts-win' : (p1Win ? 'liga-pts-loss' : 'liga-pts-draw')}">${r2}</div>
                     </div>
-                    <div class="liga-match-cs">КС: <b>${played ? intStr(s1) : '—'}</b> : <b>${played ? intStr(s2) : '—'}</b></div>
+                    <div class="liga-match-cs"><b>${played ? `${intStr(s1)}:${intStr(s2)}` : '—'}</b></div>
                   </div>`;
               }).join('')}
             </div>`).join('') : `<div class="card empty">Матчи плей-офф для выбранного раунда отсутствуют</div>`}`;
