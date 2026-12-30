@@ -794,7 +794,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.26';
+    const APP_VERSION = 'v3.27';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -905,7 +905,8 @@
         team: 'Команда', current_team: 'Команда', team_name: 'Команда',
         points: 'Очки', total_points: 'Очки', total_cs: 'Очки', total: 'Очки', score: 'Очки', pts: 'Очки',
         wins: 'Победы', podiums: 'Подиумы', starts: 'Старты',
-        avg_place: 'Ср. место', avg_cs: 'Ср. КС', avg_km: 'Ср. КМ', rating: 'Рейтинг'
+        avg_place: 'Ср. место', avg_cs: 'Ср. КС', avg_km: 'Ср. КМ', rating: 'Рейтинг',
+        total_rating: 'общ.', km_rating: 'км', cs_rating: 'кс'
       };
       if (map[low]) return map[low];
       const m = low.match(/^cs[_\-]?(\d+)$/);
@@ -1852,15 +1853,18 @@
           </div>
         </div>
         <div class="card">
-          <div class="card-title" style="margin-bottom:8px;">Таблица чемпионата</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
+            <div class="card-title" style="margin:0;">Таблица чемпионата</div>
+            <button type="button" class="chip" id="champ-expand-btn">${champExpanded ? 'меньше &lt;' : 'больше &gt;'}</button>
+          </div>
           <div class="sticky-head-table-wrap"><table>
             <thead><tr>
               <th class="col-rank-narrow">М</th>
               <th class="col-team-narrow">Команда</th>
               <th class="sticky-nick">Игрок</th>
               ${pointsKey ? `<th>${esc(translateHeader(pointsKey))}</th>` : ''}
-              ${csNums.map(n => `<th class="center sortable" data-cs-header="${n}">КС${n}</th>`).join('')}
-              ${otherKeys.map(k => `<th>${esc(translateHeader(k))}</th>`).join('')}
+              ${champExpanded ? csNums.map(n => `<th class="center sortable" data-cs-header="${n}">КС${n}</th>`).join('') : ''}
+              ${champExpanded ? otherKeys.map(k => `<th>${esc(translateHeader(k))}</th>`).join('') : ''}
             </tr></thead>
             <tbody>${filteredRows.map(({ raw: r, csPlaces }) => {
               const nick = r[nickKey] || '';
@@ -1870,18 +1874,25 @@
                 <td class="col-team-narrow">${teamBadge(r[teamKey])}</td>
                 <td class="sticky-nick clickable ${isPlayerInactive(nick, r) ? 'inactive-player' : ''}" data-champ-profile="${esc(nick)}">${esc(nick)}</td>
                 ${pointsKey ? `<td>${esc(formatCellValue(pointsKey, r[pointsKey]))}</td>` : ''}
-                ${csNums.map(n => {
+                ${champExpanded ? csNums.map(n => {
                   const val = csPlaces[n] ?? '';
                   const pCls = placeClass(val);
                   const inner = val !== '' ? `<span class="place-pill ${pCls}">${esc(val)}</span>` : '';
                   return `<td class="center clickable" data-cs-idx="${n}" data-champ-nick="${esc(nick)}">${inner}</td>`;
-                }).join('')}
-                ${otherKeys.map(k => `<td>${esc(formatCellValue(k, r[k]))}</td>`).join('')}
+                }).join('') : ''}
+                ${champExpanded ? otherKeys.map(k => `<td>${esc(formatCellValue(k, r[k]))}</td>`).join('') : ''}
               </tr>`;
             }).join('')}</tbody>
           </table></div>
         </div>`;
 
+      const champExpBtn = document.getElementById('champ-expand-btn');
+      if (champExpBtn) {
+        champExpBtn.onclick = () => {
+          champExpanded = !champExpanded;
+          renderChampionship();
+        };
+      }
       el.querySelectorAll('[data-champ-team]').forEach(btn => {
         btn.onclick = () => {
           selectedChampTeam = btn.dataset.champTeam;
@@ -2077,7 +2088,7 @@
             <td class="num">${item.wins}</td>
             <td class="num">${intStr(item.points)}</td>
           </tr>`;
-        }).join('') : '<tr><td colspan="5" class="center">Нет данных</td></tr>';
+        }).join('') : '<tr><td colspan="3" class="center">Нет данных</td></tr>';
 
         el.innerHTML = `
           <div class="chips" id="cup-rounds-chips">${stages.map(s => `
@@ -2086,7 +2097,7 @@
           <div class="card">
             <div class="card-title" style="margin-bottom:8px;">Итоги кубка</div>
             <div class="table-wrap"><table>
-              <thead><tr><th>М</th><th>Игрок</th><th>Стадия</th><th class="num">Побед</th><th class="num">Очки</th></tr></thead>
+              <thead><tr><th>М</th><th>Игрок</th><th>Стадия</th></tr></thead>
               <tbody>${rowsHtml}</tbody>
             </table></div>
           </div>`;
@@ -2650,8 +2661,19 @@
               ${(() => {
                 const tPlayers = allPlayers
                   .filter(p => normNick(p.current_team || p.team) === normNick(t.team))
-                  .sort((a, b) => (toNum(b.garage_start ?? b.garage ?? b.garage_power ?? b.gp ?? b.garage_score) ?? 0) - (toNum(a.garage_start ?? a.garage ?? a.garage_power ?? a.gp ?? a.garage_score) ?? 0));
+                  .sort((a, b) => {
+                    if (teamPlayersSort.key === 'name') {
+                      const an = String(a.nickname || a.name || '');
+                      const bn = String(b.nickname || b.name || '');
+                      return teamPlayersSort.asc ? an.localeCompare(bn) : bn.localeCompare(an);
+                    }
+                    const ag = toNum(a.garage_start ?? a.garage ?? a.garage_power ?? a.gp ?? a.garage_score) ?? 0;
+                    const bg = toNum(b.garage_start ?? b.garage ?? b.garage_power ?? b.gp ?? b.garage_score) ?? 0;
+                    return teamPlayersSort.asc ? ag - bg : bg - ag;
+                  });
                 if (!tPlayers.length) return '';
+                const nameArrow = teamPlayersSort.key === 'name' ? (teamPlayersSort.asc ? ' ▲' : ' ▼') : '';
+                const garArrow = teamPlayersSort.key === 'garage' ? (teamPlayersSort.asc ? ' ▲' : ' ▼') : '';
                 return `
                   <div class="collapse-card" style="margin-top:10px;">
                     <div class="card-head" onclick="this.parentElement.classList.toggle('open')" style="padding:6px 0;">
@@ -2659,7 +2681,7 @@
                     </div>
                     <div class="collapse-body">
                       <div class="table-wrap" style="margin-top:6px;"><table>
-                        <thead><tr><th>Игрок</th><th class="num">Гараж</th></tr></thead>
+                        <thead><tr><th class="sortable" data-team-psort="name">Игрок${nameArrow}</th><th class="num sortable" data-team-psort="garage">Гараж${garArrow}</th></tr></thead>
                         <tbody>
                           ${tPlayers.map(p => {
                             const pName = p.nickname || p.name || '';
@@ -2674,6 +2696,14 @@
             </div>`;
           }).join('')}
         </div>`;
+      el.querySelectorAll('[data-team-psort]').forEach(th => {
+        th.onclick = () => {
+          const k = th.dataset.teamPsort;
+          if (teamPlayersSort.key === k) teamPlayersSort.asc = !teamPlayersSort.asc;
+          else { teamPlayersSort.key = k; teamPlayersSort.asc = (k === 'name'); }
+          renderTeam();
+        };
+      });
       el.querySelectorAll('[data-team-filter]').forEach(btn => {
         btn.onclick = () => { selectedTeamTab = btn.dataset.teamFilter; renderTeam(); };
       });
@@ -2906,6 +2936,9 @@
       loadData();
     }
   
+    let champExpanded = false;
+    let ligaStandingsExpanded = false;
+    let teamPlayersSort = { key: 'garage', asc: false };
     let ligaLeague = 'L1';
     let ligaView = 'standings'; // qual | tours | playoff | standings
     let ligaTour = 1;
@@ -3406,15 +3439,35 @@
         });
         bodyHtml = standings.length ? `
           <div class="card">
-            <div class="card-title" style="margin-bottom:8px;">Таблица группового турнира</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
+              <div class="card-title" style="margin:0;">Таблица группового турнира</div>
+              <button type="button" class="chip" id="liga-stand-expand-btn">${ligaStandingsExpanded ? 'меньше &lt;' : 'больше &gt;'}</button>
+            </div>
             <div class="table-wrap"><table>
-              <thead><tr><th class="center" style="width:18px;padding:4px 2px;"></th><th>#</th><th>Игрок</th><th>В</th><th>КС сумма</th></tr></thead>
+              <thead><tr><th class="center" style="width:18px;padding:4px 2px;"></th><th>#</th><th>Игрок</th><th>В</th><th>КС сумма</th>${ligaStandingsExpanded ? [1,2,3,4,5,6,7,8].map(n => `<th class="center">Т${n}</th>`).join('') : ''}</tr></thead>
               <tbody>
                 ${enriched.map((item, idx) => {
                   const zoneCell = spans.has(idx)
                     ? `<td rowspan="${spans.get(idx)}" class="liga-zone-merged ${item.zone.cls}">${esc(item.zone.label)}</td>`
                     : '';
                   const rowMeCls = isMyNick(item.r.nickname) ? 'row-highlight' : '';
+                  const pLow = normNick(item.r.nickname);
+                  const tourCells = ligaStandingsExpanded ? [1,2,3,4,5,6,7,8].map(n => {
+                    const tr = tours.find(t => Number(t.tour) === n);
+                    const match = tr && Array.isArray(tr.matches)
+                      ? tr.matches.find(m => normNick(m.player1) === pLow || normNick(m.player2) === pLow)
+                      : null;
+                    if (!match) return `<td class="center">—</td>`;
+                    const isP1 = normNick(match.player1) === pLow;
+                    const p1 = toNum(match.points1), p2 = toNum(match.points2);
+                    const c1 = toNum(match.cs1), c2 = toNum(match.cs2);
+                    let win = null;
+                    if (p1 !== null && p2 !== null && p1 !== p2) win = isP1 ? p1 > p2 : p2 > p1;
+                    else if (c1 !== null && c2 !== null && c1 !== c2) win = isP1 ? c1 > c2 : c2 > c1;
+                    if (win === true) return `<td class="center" style="color:#86efac;font-weight:800;">В</td>`;
+                    if (win === false) return `<td class="center" style="color:#f9a8d4;font-weight:800;">П</td>`;
+                    return `<td class="center">—</td>`;
+                  }).join('') : '';
                   return `
                     <tr class="${rowMeCls}">
                       ${zoneCell}
@@ -3422,6 +3475,7 @@
                       <td>${nickSpan(item.r.nickname)}</td>
                       <td>${esc(item.r.wins)}</td>
                       <td>${esc(Number(item.r.cs_sum || 0).toLocaleString('ru-RU'))}</td>
+                      ${tourCells}
                     </tr>`;
                 }).join('')}
               </tbody>
@@ -3442,8 +3496,31 @@
         ${bodyHtml}
       `;
 
+      const ligaStandExpBtn = document.getElementById('liga-stand-expand-btn');
+      if (ligaStandExpBtn) {
+        ligaStandExpBtn.onclick = () => {
+          ligaStandingsExpanded = !ligaStandingsExpanded;
+          renderLiga();
+        };
+      }
       el.querySelectorAll('[data-liga-view]').forEach(btn => {
-        btn.onclick = () => { ligaView = btn.dataset.ligaView; renderLiga(); };
+        btn.onclick = () => {
+          ligaView = btn.dataset.ligaView;
+          if (ligaView === 'playoff') {
+            const curPlayoff = ld.playoff.filter(r => inferPlayoffLeague(r) === ligaLeague);
+            let picked = '';
+            for (let i = curPlayoff.length - 1; i >= 0; i--) {
+              const st = curPlayoff[i];
+              const hasMatches = Array.isArray(st.matches) && st.matches.length > 0;
+              if (hasMatches) {
+                picked = shortPlayoffRound(st.round);
+                break;
+              }
+            }
+            ligaPlayoffRound = picked || '1/16';
+          }
+          renderLiga();
+        };
       });
       el.querySelectorAll('[data-liga-tour]').forEach(btn => {
         btn.onclick = () => { ligaTour = Number(btn.dataset.ligaTour); renderLiga(); };
