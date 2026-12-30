@@ -1952,7 +1952,7 @@
           <tr class="${normNick(item.nick) === normNick(focusNick) ? 'row-highlight' : ''}">
             <td class="col-rank-narrow">${esc(item.place)}</td>
             <td>${teamBadge(item.team)}</td>
-            <td>${esc(item.nick)}</td>
+            <td><span class="nick-link" data-nick="${esc(item.nick)}">${esc(item.nick)}</span></td>
             <td class="center">${inner}</td>
             <td class="num">${item.score === null ? '' : intStr(item.score)}</td>
           </tr>`;
@@ -2610,29 +2610,41 @@
                   ${t.win3000Pct !== null ? `<div class="team-avg-row"><span class="team-metric-lbl">побед 3000+</span><div class="team-avg">${t.win3000Pct}%</div></div>` : ''}
                 </div>
               </div>
-              <div class="team-section-lbl sticky-sub">КС</div>
-              <div class="team-results-col tight">
-                ${t.tCs.map(r => {
-                  const score = toNum(r.our_score) ?? 0;
-                  const pct = Math.max(0, Math.min(100, Math.round((score / 4500) * 100)));
-                  return `<button class="score-chip hist-chip ${csColorClass(r.our_score, r.opponent_score)}" data-team="${esc(t.team)}" data-tour="${esc(r.cs_number)}"><span class="chip-num">#${esc(r.cs_number)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%"></div></div><span class="chip-val">${intStr(r.our_score)}</span></button>`;
-                }).join('')}
+              <div class="collapse-card" style="margin-top:8px;">
+                <div class="card-head" onclick="this.parentElement.classList.toggle('open')" style="padding:6px 0;">
+                  <div class="team-section-lbl" style="margin:0;">КС (${t.tCs.length}) <span class="collapse-chevron">▼</span></div>
+                </div>
+                <div class="collapse-body">
+                  <div class="team-results-col tight" style="margin-top:4px;">
+                    ${t.tCs.map(r => {
+                      const score = toNum(r.our_score) ?? 0;
+                      const pct = Math.max(0, Math.min(100, Math.round((score / 4500) * 100)));
+                      return `<button class="score-chip hist-chip ${csColorClass(r.our_score, r.opponent_score)}" data-team="${esc(t.team)}" data-tour="${esc(r.cs_number)}"><span class="chip-num">#${esc(r.cs_number)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%"></div></div><span class="chip-val">${intStr(r.our_score)}</span></button>`;
+                    }).join('')}
+                  </div>
+                </div>
               </div>
               ${t.tCh.length ? `
-                <div class="team-section-lbl sticky-sub" style="margin-top:10px;">Сундуки</div>
-                <div class="team-results-col tight">
-                  ${t.tCh.map(c => {
-                    const num = c.chest_number ?? c.tour ?? c.number;
-                    const val = toNum(c.chest_value ?? c.value) ?? 0;
-                    const pct = Math.max(0, Math.min(100, Math.round(((val - 10) / (40 - 10)) * 100)));
-                    let barColor = '#ef4444';
-                    if (val >= 18) {
-                      const tNorm = Math.max(0, Math.min(1, (val - 18) / (40 - 18)));
-                      const hue = Math.round(48 + tNorm * (142 - 48));
-                      barColor = `hsl(${hue}, 82%, ${Math.round(52 - tNorm * 10)}%)`;
-                    }
-                    return `<button class="chest-chip hist-chip" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}"><span class="chip-num">#${esc(num)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%;background:${barColor};"></div></div><span class="chip-val">${intStr(val)}</span></button>`;
-                  }).join('')}
+                <div class="collapse-card" style="margin-top:8px;">
+                  <div class="card-head" onclick="this.parentElement.classList.toggle('open')" style="padding:6px 0;">
+                    <div class="team-section-lbl" style="margin:0;">Сундуки (${t.tCh.length}) <span class="collapse-chevron">▼</span></div>
+                  </div>
+                  <div class="collapse-body">
+                    <div class="team-results-col tight" style="margin-top:4px;">
+                      ${t.tCh.map(c => {
+                        const num = c.chest_number ?? c.tour ?? c.number;
+                        const val = toNum(c.chest_value ?? c.value) ?? 0;
+                        const pct = Math.max(0, Math.min(100, Math.round(((val - 10) / (40 - 10)) * 100)));
+                        let barColor = '#ef4444';
+                        if (val >= 18) {
+                          const tNorm = Math.max(0, Math.min(1, (val - 18) / (40 - 18)));
+                          const hue = Math.round(48 + tNorm * (142 - 48));
+                          barColor = `hsl(${hue}, 82%, ${Math.round(52 - tNorm * 10)}%)`;
+                        }
+                        return `<button class="chest-chip hist-chip" data-chest-team="${esc(t.team)}" data-chest-num="${esc(num)}"><span class="chip-num">#${esc(num)}</span><div class="chip-track"><div class="chip-fill" style="width:${pct}%;background:${barColor};"></div></div><span class="chip-val">${intStr(val)}</span></button>`;
+                      }).join('')}
+                    </div>
+                  </div>
                 </div>
               ` : ''}
               ${(() => {
@@ -2752,26 +2764,8 @@
       btn.onclick = (e) => {
         const tab = btn.dataset.tab;
         const isAlreadyActive = btn.classList.contains('active');
-        if (tab === 'cup' && isAlreadyActive) {
-          e.stopPropagation();
-          const pop = document.getElementById('cup-popover');
-          const wasOpen = pop.classList.contains('open');
+        if ((tab === 'cup' || tab === 'liga') && isAlreadyActive) {
           closePopovers();
-          if (!wasOpen) {
-            pop.querySelectorAll('[data-cup-pick]').forEach(o => o.classList.toggle('active', o.dataset.cupPick === cupMode));
-            pop.classList.add('open');
-          }
-          return;
-        }
-        if (tab === 'liga' && isAlreadyActive) {
-          e.stopPropagation();
-          const pop = document.getElementById('liga-popover');
-          const wasOpen = pop.classList.contains('open');
-          closePopovers();
-          if (!wasOpen) {
-            pop.querySelectorAll('[data-liga-pick]').forEach(o => o.classList.toggle('active', o.dataset.ligaPick === ligaLeague));
-            pop.classList.add('open');
-          }
           return;
         }
         switchTab(tab);
@@ -3098,11 +3092,37 @@
 
       let headerRight = '';
       let upcomingHtml = '';
-      if (lastPlayoff) {
+      // Scan from last playoff/tour to first for the latest unplayed match
+      let latestPendingLabel = '';
+      for (let i = info.playoffMatches.length - 1; i >= 0; i--) {
+        const pm = info.playoffMatches[i];
+        const hasScore = pm.myScore !== null && pm.oppScore !== null && !(pm.status === 'pending' && Number(pm.myScore) === 0 && Number(pm.oppScore) === 0);
+        if (!hasScore || pm.status === 'pending') {
+          const rLbl = shortPlayoffRound(pm.round) || pm.round || 'Плей-офф';
+          latestPendingLabel = pm.oppNick ? `${rLbl}: vs ${pm.oppNick}` : rLbl;
+          break;
+        }
+      }
+      if (!latestPendingLabel) {
+        for (let i = info.tourMatches.length - 1; i >= 0; i--) {
+          const tm = info.tourMatches[i];
+          if (tm.myCs === null || tm.oppCs === null || tm.status === 'pending') {
+            latestPendingLabel = tm.oppNick ? `Тур ${tm.tour}: vs ${tm.oppNick}` : `Тур ${tm.tour}`;
+            break;
+          }
+        }
+      }
+      const eliminatedInPlayoff = info.playoffMatches.find(pm => pm.status === 'loss');
+      if (lastPlayoff && !latestPendingLabel) {
         const isFinal = /финал/i.test(String(lastPlayoff.round || '')) && !/1\/(16|8|4|2)/i.test(String(lastPlayoff.round || ''));
         if (isFinal && lastPlayoff.status === 'win') headerRight = '1 место · Победитель';
         else if (isFinal && lastPlayoff.status === 'loss') headerRight = '2 место · Финал';
+        else if (eliminatedInPlayoff) headerRight = `${shortPlayoffRound(eliminatedInPlayoff.round) || eliminatedInPlayoff.round} · выбыл`;
         else headerRight = shortPlayoffRound(lastPlayoff.round) || lastPlayoff.round;
+      } else if (eliminatedInPlayoff) {
+        headerRight = `${shortPlayoffRound(eliminatedInPlayoff.round) || eliminatedInPlayoff.round} · выбыл`;
+      } else if (latestPendingLabel) {
+        headerRight = latestPendingLabel;
       } else if (lastTour) {
         const placePart = info.standing ? `${info.standing.place} место` : '';
         const winsPart = info.standing ? `${info.standing.wins} побед` : '';
@@ -3117,7 +3137,8 @@
       const rowsHtml = [];
       const qualPlace = (info.qual && (info.qual.qual_rank || info.qual.place)) || (info.standing && info.standing.qual_rank) || '—';
       if (info.pot || info.qual) {
-        rowsHtml.push(`<tr><td>Квал.</td><td>Место ${esc(qualPlace)}</td><td class="num"><span class="liga-score-pill liga-score-white">—</span></td></tr>`);
+        const potLabel = info.pot ? `Корзина ${esc(info.pot)}` : 'Квалификация';
+        rowsHtml.push(`<tr><td>Квал.</td><td>${potLabel}</td><td class="num"><span class="liga-score-pill liga-score-white">${esc(qualPlace)}</span></td></tr>`);
       }
       info.tourMatches.forEach(m => {
         const oppCls = m.status === 'win' ? 'opp-win' : (m.status === 'loss' ? 'opp-loss' : 'opp-other');
