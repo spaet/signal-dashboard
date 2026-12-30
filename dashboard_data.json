@@ -2,7 +2,7 @@
   "meta": {
     "season": "67",
     "year": 2026,
-    "exported_at": "2026-12-29T23:11:09",
+    "exported_at": "2026-12-30T09:34:00",
     "transfers_detected": 3
   },
   "team_cs_results": [
@@ -8403,7 +8403,7 @@
       "in_team": 1,
       "team": "SG1",
       "nickname": "Apex",
-      "garage_start": 5794,
+      "garage_start": 9408,
       "cs": [
         null,
         null,
