@@ -712,6 +712,8 @@
     .qual-lg-1 { background: rgba(250, 204, 21, 0.22); color: #fde047; }
     .qual-lg-2 { background: rgba(148, 163, 184, 0.25); color: #e2e8f0; }
     .qual-lg-3 { background: rgba(251, 146, 60, 0.22); color: #fdba74; }
+    .liga-div-8 td { border-bottom: 2px solid rgba(134, 239, 172, 0.85) !important; }
+    .liga-div-24 td { border-bottom: 2px solid rgba(253, 224, 71, 0.85) !important; }
   </style>
 </head>
 <body>
@@ -794,7 +796,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.29';
+    const APP_VERSION = 'v3.26';
     const DATA_URL = './dashboard_data.json';
     const TELEGRAM_NICK_MAP = {};
     const DEFAULT_NICK = '';
@@ -1675,8 +1677,8 @@
         </div>
         ${renderSeriesBlock('Результаты КС', csSeries, avgCsText, '', false, 'кс', normCs)}
         ${renderSeriesBlock('Сундуки', kmSeries, avgKmText, ' км', true, 'сундук', normKm)}
-        ${renderCupHistoryCard('Результаты в кубке', cupGames, 'card-cup-main', '', cupPlace)}
-        ${reserveGames.length ? renderCupHistoryCard('Результаты в кубке дубля', reserveGames, 'card-cup-reserve', 'card-title-reserve', reservePlace) : ''}
+        ${renderCupHistoryCard('Кубок Сигнала', cupGames, 'card-cup-main', '', cupPlace)}
+        ${reserveGames.length ? renderCupHistoryCard('Кубок Дубля', reserveGames, 'card-cup-reserve', 'card-title-reserve', reservePlace) : ''}
         ${renderLigaHistoryCard(nick)}`;
     }
 
@@ -2318,13 +2320,13 @@
           }).join('')}</div>
         </div>
         <div class="card">
-          <div class="card-head">
-            <div class="card-title" style="display:flex;align-items:center;gap:8px;"><span>Лидерборд в ${esc(activeGroup.name)}</span></div>
-            <div class="brand-sub">Сортировка: <strong>${esc(sortNote)}</strong></div>
+          <div class="card-head" style="align-items:center;">
+            <div class="card-title" style="display:flex;align-items:center;gap:8px;margin:0;"><span>Лидерборд в ${esc(activeGroup.name)}</span></div>
+            <button type="button" class="chip" id="lb-expand-btn">${lbExpanded ? 'меньше &lt;' : 'больше &gt;'}</button>
           </div>
           <div class="sticky-head-table-wrap"><table>
             <thead><tr>
-              ${cols.map(c => {
+              ${(lbExpanded ? cols : cols.filter(c => c === rankKey || c === nickKey || /total_rating|^rating$|общ/i.test(c))).map(c => {
                 const isNick = c === nickKey;
                 const isRank = c === rankKey;
                 const cls = `${isNick ? 'sticky-nick' : ''} ${isRank ? 'col-rank-narrow' : ''} sortable`;
@@ -2333,8 +2335,8 @@
               }).join('')}
               <th class="center">Ср. КС</th>
               <th class="center">Ср. км</th>
-              ${csCols.map(n => `<th class="center">КС${n}</th>`).join('')}
-              ${kmCols.map(n => `<th class="center">км${n}</th>`).join('')}
+              ${lbExpanded ? csCols.map(n => `<th class="center">КС${n}</th>`).join('') : ''}
+              ${lbExpanded ? kmCols.map(n => `<th class="center">км${n}</th>`).join('') : ''}
             </tr></thead>
             <tbody>${rows.length ? rows.map(r => {
               const rNick = r.nickname || r.player || r.name || '';
@@ -2342,7 +2344,7 @@
               const avgCsCls = (normCs !== null && det.avgCs !== null) ? (det.avgCs >= normCs ? 'norm-good' : 'norm-low') : '';
               const avgKmCls = (normKm !== null && det.avgKm !== null) ? (det.avgKm >= normKm ? 'norm-good' : 'norm-low') : '';
               return `<tr class="clickable ${normNick(rNick) === normNick(nick) ? 'row-highlight' : ''}" data-lb-nick="${esc(rNick)}">
-                ${cols.map(c => {
+                ${(lbExpanded ? cols : cols.filter(c => c === rankKey || c === nickKey || /total_rating|^rating$|общ/i.test(c))).map(c => {
                   const isNick = c === nickKey;
                   const isRank = c === rankKey;
                   const cls = `${isNick ? 'sticky-nick' : ''} ${isRank ? 'col-rank-narrow' : ''}`;
@@ -2350,7 +2352,7 @@
                 }).join('')}
                 <td class="center ${avgCsCls}">${det.avgCs === null ? '—' : intStr(det.avgCs)}</td>
                 <td class="center ${avgKmCls}">${det.avgKm === null ? '—' : `${intStr(det.avgKm)} км`}</td>
-                ${csCols.map(n => {
+                ${(lbExpanded ? csCols : []).map(n => {
                   if (det.csMap.has(n)) {
                     const val = det.csMap.get(n);
                     const cls = normCs !== null ? (val >= normCs ? 'norm-good' : 'norm-low') : '';
@@ -2361,7 +2363,7 @@
                   }
                   return `<td class="center"></td>`;
                 }).join('')}
-                ${kmCols.map(n => {
+                ${(lbExpanded ? kmCols : []).map(n => {
                   if (det.kmMap.has(n)) {
                     const val = det.kmMap.get(n);
                     const cls = normKm !== null ? (val >= normKm ? 'norm-good' : 'norm-low') : '';
@@ -2374,6 +2376,10 @@
           </table></div>
         </div>`;
 
+      const lbExpBtn = document.getElementById('lb-expand-btn');
+      if (lbExpBtn) {
+        lbExpBtn.onclick = () => { lbExpanded = !lbExpanded; renderLeaderboards(); };
+      }
       el.querySelectorAll('[data-lb]').forEach(btn => {
         btn.onclick = () => { selectedLbTeam = btn.dataset.lb; lbSortKey = null; renderLeaderboards(); };
       });
@@ -2937,6 +2943,7 @@
     }
   
     let champExpanded = false;
+    let lbExpanded = false;
     let ligaStandingsExpanded = false;
     let teamPlayersSort = { key: 'garage', asc: false };
     let ligaLeague = 'L1';
@@ -3440,7 +3447,7 @@
         bodyHtml = standings.length ? `
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
-              <div class="card-title" style="margin:0;">Таблица группового турнира</div>
+              <div class="card-title" style="margin:0;">Групповой этап</div>
               <button type="button" class="chip" id="liga-stand-expand-btn">${ligaStandingsExpanded ? 'меньше &lt;' : 'больше &gt;'}</button>
             </div>
             <div class="table-wrap"><table>
@@ -3450,7 +3457,8 @@
                   const zoneCell = spans.has(idx)
                     ? `<td rowspan="${spans.get(idx)}" class="liga-zone-merged ${item.zone.cls}">${esc(item.zone.label)}</td>`
                     : '';
-                  const rowMeCls = isMyNick(item.r.nickname) ? 'row-highlight' : '';
+                  const divCls = item.place === 8 ? 'liga-div-8' : (item.place === 24 ? 'liga-div-24' : '');
+                  const rowMeCls = [isMyNick(item.r.nickname) ? 'row-highlight' : '', divCls].filter(Boolean).join(' ');
                   const pLow = normNick(item.r.nickname);
                   const tourCells = ligaStandingsExpanded ? [1,2,3,4,5,6,7,8].map(n => {
                     const tr = tours.find(t => Number(t.tour) === n);
@@ -3542,6 +3550,56 @@
       });
     }
 
+
+    // Touch swipe navigation for Cup stages, Liga tours, and Liga playoff rounds
+    (function setupSwipeNav() {
+      let startX = 0, startY = 0;
+      document.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        const dir = dx < 0 ? 1 : -1; // swipe left -> next, swipe right -> prev
+
+        const cupActive = document.getElementById('tab-cup')?.classList.contains('active');
+        if (cupActive) {
+          const chips = [...document.querySelectorAll('#cup-rounds-chips [data-round]')];
+          if (chips.length > 1) {
+            const idx = chips.findIndex(b => b.dataset.round === selectedCupRound);
+            const nextIdx = Math.max(0, Math.min(chips.length - 1, (idx < 0 ? 0 : idx) + dir));
+            if (nextIdx !== idx) {
+              selectedCupRound = chips[nextIdx].dataset.round;
+              renderCup();
+            }
+          }
+          return;
+        }
+
+        const ligaActive = document.getElementById('tab-liga')?.classList.contains('active');
+        if (ligaActive) {
+          if (ligaView === 'tours') {
+            const nextTour = Math.max(1, Math.min(8, Number(ligaTour || 1) + dir));
+            if (nextTour !== Number(ligaTour || 1)) {
+              ligaTour = nextTour;
+              renderLiga();
+            }
+          } else if (ligaView === 'playoff') {
+            const roundsList = ['1/16', '1/8', '1/4', '1/2', 'Финал'];
+            const idx = roundsList.findIndex(r => r.toLowerCase() === String(ligaPlayoffRound || '').toLowerCase());
+            const nextIdx = Math.max(0, Math.min(roundsList.length - 1, (idx < 0 ? 0 : idx) + dir));
+            if (nextIdx !== idx) {
+              ligaPlayoffRound = roundsList[nextIdx];
+              renderLiga();
+            }
+          }
+        }
+      }, { passive: true });
+    })();
   </script>
 </body>
 </html>
