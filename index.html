@@ -2958,14 +2958,21 @@
     };
 
     function getLigaData() {
-      const sl = (DB && DB.signal_leagues) || {};
+      const rawSl = DB && DB.signal_leagues;
+      const isNewArray = Array.isArray(rawSl);
+      const qualification = isNewArray
+        ? rawSl
+        : (rawSl && Array.isArray(rawSl.qualification) ? rawSl.qualification : []);
+      const draw = isNewArray
+        ? rawSl
+        : (rawSl && Array.isArray(rawSl.draw) ? rawSl.draw : []);
       return {
         standings: Array.isArray(DB && DB.liga_standings) ? DB.liga_standings : [],
         calendars: Array.isArray(DB && DB.liga_calendars) ? DB.liga_calendars : [],
         tourResults: Array.isArray(DB && DB.liga_tour_results) ? DB.liga_tour_results : [],
         playoff: Array.isArray(DB && DB.liga_playoff) ? DB.liga_playoff : [],
-        qualification: Array.isArray(sl.qualification) ? sl.qualification : [],
-        draw: Array.isArray(sl.draw) ? sl.draw : []
+        qualification,
+        draw
       };
     }
 
@@ -3248,8 +3255,16 @@
       let bodyHtml = '';
       if (ligaView === 'qual') {
         const allQual = ld.qualification.length ? ld.qualification : ld.draw;
-        const drawMap = new Map(ld.draw.map(r => [normNick(r.nickname), r]));
         const standMap = new Map(ld.standings.map(r => [normNick(r.nickname), r]));
+        const parseLeagueNum = (r, fallbackRank) => {
+          const lgStr = String(r.league || '').trim();
+          const m = lgStr.match(/^(\d+)/);
+          if (m) return Math.min(3, Math.max(1, Number(m[1])));
+          if (/мастер/i.test(lgStr)) return 2;
+          if (/претендент/i.test(lgStr)) return 3;
+          if (/чемпион/i.test(lgStr)) return 1;
+          return Math.min(3, Math.max(1, Math.floor((fallbackRank - 1) / 36) + 1));
+        };
         const sortedQual = [...allQual].sort((a, b) => {
           const ra = toNum(a.qual_rank ?? a.place ?? a.seed_rank) ?? 9999;
           const rb = toNum(b.qual_rank ?? b.place ?? b.seed_rank) ?? 9999;
@@ -3257,42 +3272,46 @@
         });
         bodyHtml = sortedQual.length ? `
           <div class="card">
-            <div class="card-title" style="margin-bottom:6px;">Единая квалификация</div>
+            <div class="card-title" style="margin-bottom:6px;">Квалификация</div>
             <div class="table-wrap"><table>
               <thead><tr>
-                <th>qual_rank</th>
+                <th class="col-rank-narrow">М</th>
                 <th>Команда</th>
                 <th>Игрок</th>
-                <th>Лига</th>
-                <th>Корз.</th>
-                <th>Ср. КС</th>
-                <th>prev_season_rank</th>
-                <th>round1_rank</th>
+                <th class="center">Лига</th>
+                <th class="center">Корз.</th>
+                <th class="center">Посев</th>
+                <th class="num">Ср. КС</th>
+                <th class="center">Пред.</th>
+                <th class="num">Р1 КС</th>
+                <th class="center">Р1 м.</th>
               </tr></thead>
               <tbody>
                 ${sortedQual.map((r, i) => {
-                  const dRow = drawMap.get(normNick(r.nickname)) || {};
                   const sRow = standMap.get(normNick(r.nickname)) || {};
                   const pRec = getPlayerRecord(r.nickname) || {};
                   const qualRank = toNum(r.qual_rank ?? r.place) ?? (i + 1);
-                  const team = pRec.current_team || pRec.team || r.team || r.current_team || dRow.team || sRow.team || '—';
-                  const lgIdx = Math.floor((qualRank - 1) / 36) + 1;
-                  const lgShort = Math.min(3, Math.max(1, lgIdx));
+                  const team = pRec.current_team || pRec.team || r.team || r.current_team || sRow.team || '—';
+                  const lgShort = parseLeagueNum(r, qualRank);
                   const posInLeague = ((qualRank - 1) % 36) + 1;
-                  const pot = Math.floor((posInLeague - 1) / 9) + 1;
-                  const avgCs = r.avg_cs ?? r.cs_avg ?? r.mean_cs ?? dRow.avg_cs ?? '—';
-                  const prevRank = r.prev_season_rank ?? r.prev_rank ?? dRow.prev_season_rank ?? '—';
-                  const r1Rank = r.round1_rank ?? r.r1_rank ?? dRow.round1_rank ?? '—';
+                  const pot = toNum(r.pot) ?? (Math.floor((posInLeague - 1) / 9) + 1);
+                  const seedRank = r.seed_rank !== null && r.seed_rank !== undefined && r.seed_rank !== '' ? r.seed_rank : '—';
+                  const prevAvgCs = r.prev_season_avg_cs ?? r.avg_cs ?? r.cs_avg ?? null;
+                  const prevRank = r.prev_season_rank !== null && r.prev_season_rank !== undefined && r.prev_season_rank !== '' ? r.prev_season_rank : '—';
+                  const r1Cs = r.round1_cs !== null && r.round1_cs !== undefined && r.round1_cs !== '' ? r.round1_cs : null;
+                  const r1Rank = r.round1_rank !== null && r.round1_rank !== undefined && r.round1_rank !== '' ? r.round1_rank : '—';
                   const isMe = isMyNick(r.nickname);
                   return `<tr class="qual-l${lgShort}-p${pot} ${isMe ? 'row-highlight' : ''}">
-                    <td>${esc(qualRank)}</td>
+                    <td class="col-rank-narrow">${esc(qualRank)}</td>
                     <td>${team && team !== '—' ? teamBadge(team) : '—'}</td>
                     <td>${nickSpan(r.nickname)}</td>
-                    <td><span class="qual-lg-badge qual-lg-${lgShort}">${lgShort}</span></td>
-                    <td>${pot}</td>
-                    <td class="num">${avgCs === '—' ? '—' : esc(intStr(avgCs))}</td>
-                    <td>${esc(prevRank)}</td>
-                    <td>${esc(r1Rank)}</td>
+                    <td class="center"><span class="qual-lg-badge qual-lg-${lgShort}" title="${esc(r.league || '')}">${lgShort}</span></td>
+                    <td class="center">${esc(pot)}</td>
+                    <td class="center">${esc(seedRank)}</td>
+                    <td class="num">${prevAvgCs === null || prevAvgCs === '' ? '—' : esc(intStr(Math.round(Number(prevAvgCs))))}</td>
+                    <td class="center">${esc(prevRank)}</td>
+                    <td class="num">${r1Cs === null ? '—' : esc(intStr(r1Cs))}</td>
+                    <td class="center">${esc(r1Rank)}</td>
                   </tr>`;
                 }).join('')}
               </tbody>
