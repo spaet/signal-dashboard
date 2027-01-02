@@ -3182,10 +3182,12 @@
       }
 
       const rowsHtml = [];
-      const qualPlace = (info.qual && (info.qual.qual_rank || info.qual.place)) || (info.standing && info.standing.qual_rank) || '—';
+      const qualPot = (info.qual && info.qual.pot) || info.pot || (info.standing && info.standing.pot) || '—';
+      const seedRank = (info.qual && (info.qual.seed_rank ?? info.qual.qual_rank ?? info.qual.place)) || (info.standing && info.standing.qual_rank) || '—';
       if (info.pot || info.qual) {
-        const potLabel = info.pot ? `Корзина ${esc(info.pot)}` : 'Квалификация';
-        rowsHtml.push(`<tr><td>Квал.</td><td>${potLabel}</td><td class="num"><span class="liga-score-pill liga-score-white">${esc(qualPlace)}</span></td></tr>`);
+        const potLabel = qualPot !== '—' ? `Корзина ${esc(qualPot)}` : 'Квалификация';
+        const seedLabel = seedRank !== '—' ? `посев ${esc(seedRank)}` : '—';
+        rowsHtml.push(`<tr><td>Квал.</td><td>${potLabel}</td><td class="num"><span class="liga-score-pill liga-score-white">${seedLabel}</span></td></tr>`);
       }
       info.tourMatches.forEach(m => {
         const oppCls = m.status === 'win' ? 'opp-win' : (m.status === 'loss' ? 'opp-loss' : 'opp-other');
@@ -3276,7 +3278,6 @@
             <div class="table-wrap"><table>
               <thead><tr>
                 <th class="col-rank-narrow">М</th>
-                <th>Команда</th>
                 <th>Игрок</th>
                 <th class="center">Лига</th>
                 <th class="center">Корз.</th>
@@ -3291,7 +3292,6 @@
                   const sRow = standMap.get(normNick(r.nickname)) || {};
                   const pRec = getPlayerRecord(r.nickname) || {};
                   const qualRank = toNum(r.qual_rank ?? r.place) ?? (i + 1);
-                  const team = pRec.current_team || pRec.team || r.team || r.current_team || sRow.team || '—';
                   const lgShort = parseLeagueNum(r, qualRank);
                   const posInLeague = ((qualRank - 1) % 36) + 1;
                   const pot = toNum(r.pot) ?? (Math.floor((posInLeague - 1) / 9) + 1);
@@ -3303,7 +3303,6 @@
                   const isMe = isMyNick(r.nickname);
                   return `<tr class="qual-l${lgShort}-p${pot} ${isMe ? 'row-highlight' : ''}">
                     <td class="col-rank-narrow">${esc(qualRank)}</td>
-                    <td>${team && team !== '—' ? teamBadge(team) : '—'}</td>
                     <td>${nickSpan(r.nickname)}</td>
                     <td class="center"><span class="qual-lg-badge qual-lg-${lgShort}" title="${esc(r.league || '')}">${lgShort}</span></td>
                     <td class="center">${esc(pot)}</td>
